@@ -1,0 +1,13 @@
+# Perfil "anthropic": usa la API de Anthropic en lugar de la LLM local
+# Arranque:  ANTHROPIC_API_KEY=... ./gradlew bootRun --args='--spring.profiles.active=anthropic'
+
+spring:
+  ai:
+    model:
+      chat: anthropic
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}   # obligatoria: ApiKeyCheck para el arranque si falta
+      chat:
+        # Haiku by default (cheap and fast). On day 6 you compare it with claude-sonnet-5.
+        model: ${RECEIPTS_MODEL:claude-haiku-4-5}
+        max-tokens: 1024

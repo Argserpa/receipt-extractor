@@ -3,7 +3,7 @@ HELP.md
 build/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
-!**/src/test/**/build/
+!src/test/**/build/
 .kotlin
 
 ### IntelliJ IDEA ###
@@ -13,7 +13,7 @@ build/
 *.ipr
 out/
 !**/src/main/**/out/
-!**/src/test/**/out/
+!src/test/**/out/
 
 ### VS Code ###
 .vscode/
@@ -33,3 +33,5 @@ evals/.venv/
 __pycache__/
 *.pyc
 evals/results/
+
+*.zip

@@ -1,13 +1,35 @@
+# Por defecto: LLM local (llama.cpp / llama-server, API compatible con OpenAI).
+# Anthropic: perfil "anthropic"  ->  ./gradlew bootRun --args='--spring.profiles.active=anthropic'
+
+server:
+  port: 8081                  # llama-server ocupa el 8080 en esta misma máquina
+
 spring:
   application:
     name: receipt-extractor
   ai:
-    anthropic:
-      api-key: ${ANTHROPIC_API_KEY}
+    model:
+      chat: openai            # el perfil "anthropic" lo cambia a anthropic
+      # Solo usamos chat: apaga el resto de modelos del starter de OpenAI (si no, piden API key al arrancar)
+      embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
+      decision: none
+    openai:
+      base-url: ${LLAMA_BASE_URL:http://localhost:8080/v1}   # en casa: LLAMA_BASE_URL=http://<LAN_IP>:8080/v1
+      api-key: ${LLAMA_API_KEY:}   # obligatoria: ApiKeyCheck para el arranque si falta
       chat:
-        # Haiku by default (cheap and fast). On day 6 you compare it with claude-sonnet-5-5.
-        model: ${RECEIPTS_MODEL:claude-haiku-5-5}
-        max-tokens: 1024
+        model: ${RECEIPTS_MODEL:qwen3.6-35b}   # el --alias del docker-compose
+        max-tokens: 2048
+        temperature: 0.2      # extracción: queremos respuestas estables, no creativas
+        timeout: 5m           # modelo local con expertos en RAM: la primera imagen puede tardar
+        extra-body:
+          # Qwen3 "piensa" por defecto: para extraer un ticket no hace falta y multiplica la latencia
+          chat_template_kwargs:
+            enable_thinking: false
   servlet:
     multipart:
       max-file-size: 10MB

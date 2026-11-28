@@ -2,7 +2,7 @@
 
 Usage:
     uv run send_receipt.py ../dataset/images/ticket-001.jpg
-    uv run send_receipt.py photo.png --url http://localhost:8080/api/receipts
+    uv run send_receipt.py photo.png --url http://localhost:8081/api/receipts
 """
 
 import argparse
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import httpx
 
-DEFAULT_URL = "http://localhost:8080/api/receipts"
+DEFAULT_URL = "http://localhost:8081/api/receipts"
 TIMEOUT_SECONDS = 120
 
 
