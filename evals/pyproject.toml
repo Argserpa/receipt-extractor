@@ -1,0 +1,9 @@
+[project]
+name = "receipt-evals"
+version = "0.1.0"
+description = "Scripts and evaluation harness for receipt-extractor"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.29.0",
+]

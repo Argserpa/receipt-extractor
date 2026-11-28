@@ -1,0 +1,13 @@
+{
+  "merchant": {
+    "name": "Supermercado Ejemplo",
+    "taxId": "B12345674"
+  },
+  "issueDate": "2026-11-27",
+  "currency": "EUR",
+  "total": 23.45,
+  "vatLines": [
+    { "ratePercent": 10, "base": 14.50, "vatAmount": 1.45 },
+    { "ratePercent": 21, "base": 6.20, "vatAmount": 1.30 }
+  ]
+}
