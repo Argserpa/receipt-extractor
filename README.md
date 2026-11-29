@@ -39,11 +39,25 @@ uv run send_receipt.py ../dataset/images/ticket-001.jpg
 curl -F "image=@dataset/images/ticket-001.jpg" http://localhost:8081/api/receipts
 ```
 
+A long receipt that doesn't fit in one photo can be sent as several photos of the **same** receipt, in order from top to bottom. The model returns a single receipt and counts lines that appear in two overlapping photos only once:
+
+```bash
+cd evals
+uv run send_receipt.py top.jpg middle.jpg bottom.jpg
+# or
+curl -F "image=@top.jpg" -F "image=@middle.jpg" -F "image=@bottom.jpg" http://localhost:8081/api/receipts
+```
+
+Every file in one call is treated as part of one receipt, so send different receipts in separate calls.
+
 Switch model with `RECEIPTS_MODEL` (e.g. `RECEIPTS_MODEL=claude-sonnet-5` with the `anthropic` profile).
 
 ## API
 
-`POST /api/receipts`: `multipart/form-data` with an `image` field (JPEG, PNG, GIF or WebP).
+`POST /api/receipts`: `multipart/form-data` with one or more `image` fields (JPEG, PNG, GIF or WebP), all photos of the same receipt, top to bottom.
+
+- Up to 5 images per request, 10MB per image, 50MB per request.
+- `400` if there are no images, more than 5, or an empty one; `415` if an image is in an unsupported format.
 
 ```json
 {

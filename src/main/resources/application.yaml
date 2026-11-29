@@ -33,7 +33,7 @@ spring:
   servlet:
     multipart:
       max-file-size: 10MB
-      max-request-size: 10MB
+      max-request-size: 50MB    # hasta 5 fotos de 10MB (ReceiptController.MAX_IMAGES)
   mvc:
     problemdetails:
       enabled: true

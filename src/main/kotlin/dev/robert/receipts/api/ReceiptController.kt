@@ -2,6 +2,7 @@ package dev.robert.receipts.api
 
 import dev.robert.receipts.extraction.ExtractionResult
 import dev.robert.receipts.extraction.ReceiptExtractor
+import dev.robert.receipts.extraction.ReceiptImage
 import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -18,17 +19,31 @@ import org.springframework.web.server.ResponseStatusException
 @RequestMapping("/api/receipts")
 class ReceiptController(private val extractor: ReceiptExtractor) {
 
+    /**
+     * One receipt per request. Send several "image" parts when a long receipt needs more than one photo;
+     * they are passed to the model in the order received (top of the receipt first).
+     */
     @PostMapping(consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
-    fun extract(@RequestParam("image") image: MultipartFile): ExtractionResult {
+    fun extract(@RequestParam("image") images: List<MultipartFile>): ExtractionResult {
+        if (images.isEmpty()) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Send at least one image")
+        }
+        if (images.size > MAX_IMAGES) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many images: ${images.size} (max $MAX_IMAGES)")
+        }
+        return extractor.extract(images.map(::toReceiptImage))
+    }
+
+    private fun toReceiptImage(image: MultipartFile): ReceiptImage {
         if (image.isEmpty) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "The image is empty")
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "The image '${image.originalFilename}' is empty")
         }
         val mimeType = resolveMimeType(image)
             ?: throw ResponseStatusException(
                 HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                 "Unsupported image '${image.originalFilename}'. Use JPEG, PNG, GIF or WebP.",
             )
-        return extractor.extract(ByteArrayResource(image.bytes), mimeType)
+        return ReceiptImage(ByteArrayResource(image.bytes), mimeType)
     }
 
     /** Trusts the declared content type first; falls back to the file extension (curl often sends octet-stream). */
@@ -46,6 +61,9 @@ class ReceiptController(private val extractor: ReceiptExtractor) {
     }
 
     private companion object {
+        /** Each photo costs ~2-3k input tokens on the local model; a receipt rarely needs more than a few. */
+        const val MAX_IMAGES = 5
+
         val IMAGE_WEBP = MimeType("image", "webp")
 
         val SUPPORTED_TYPES: Map<String, MimeType> = mapOf(

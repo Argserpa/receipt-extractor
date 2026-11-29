@@ -2,6 +2,7 @@ package dev.robert.receipts.extraction
 
 import dev.robert.receipts.domain.Receipt
 import org.springframework.ai.chat.client.ChatClient
+import org.springframework.ai.content.Media
 import org.springframework.core.io.Resource
 import org.springframework.stereotype.Service
 import org.springframework.util.MimeType
@@ -13,12 +14,15 @@ class ReceiptExtractor(chatClientBuilder: ChatClient.Builder) {
         .defaultSystem(Prompts.SYSTEM)
         .build()
 
-    fun extract(image: Resource, mimeType: MimeType): ExtractionResult {
+    /** One receipt, possibly split across several photos (in top-to-bottom order). */
+    fun extract(images: List<ReceiptImage>): ExtractionResult {
+        require(images.isNotEmpty()) { "At least one image is required" }
+        val media = images.map { Media.builder().mimeType(it.mimeType).data(it.data).build() }
         val startedAt = System.nanoTime()
 
         // responseEntity() gives us both the typed Receipt and the raw ChatResponse (model, token usage).
         val result = chatClient.prompt()
-            .user { spec -> spec.text(Prompts.USER).media(mimeType, image) }
+            .user { spec -> spec.text(Prompts.userForPhotos(images.size)).media(*media.toTypedArray()) }
             .call()
             .responseEntity(Receipt::class.java)
 
@@ -38,3 +42,5 @@ class ReceiptExtractor(chatClientBuilder: ChatClient.Builder) {
         )
     }
 }
+
+data class ReceiptImage(val data: Resource, val mimeType: MimeType)

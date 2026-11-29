@@ -6,7 +6,7 @@ package dev.robert.receipts.extraction
  */
 object Prompts {
 
-    const val VERSION = "v2"
+    const val VERSION = "v3"
 
     val SYSTEM = """
         You extract structured data from photos of Spanish purchase receipts (tickets and facturas simplificadas).
@@ -24,4 +24,11 @@ object Prompts {
     """.trimIndent()
 
     const val USER = "Extract the data from this receipt."
+
+    /** Used when one long receipt arrives as several photos. No curly braces: the count is concatenated in. */
+    fun userForPhotos(count: Int): String =
+        if (count == 1) USER
+        else "These " + count + " photos show different parts of the same receipt, in order from top to bottom. " +
+            "Consecutive photos may overlap: treat each printed line as appearing once, even if it is visible in two photos. " +
+            "Extract the data from the whole receipt."
 }
