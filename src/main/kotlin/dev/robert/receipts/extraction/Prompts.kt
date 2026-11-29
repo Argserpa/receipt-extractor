@@ -6,7 +6,7 @@ package dev.robert.receipts.extraction
  */
 object Prompts {
 
-    const val VERSION = "v1"
+    const val VERSION = "v2"
 
     val SYSTEM = """
         You extract structured data from photos of Spanish purchase receipts (tickets and facturas simplificadas).
@@ -20,6 +20,7 @@ object Prompts {
         - total: the final amount paid, VAT included.
         - vatLines: one entry per VAT rate in the tax breakdown (desglose de IVA), with ratePercent (for example 21, 10 or 4), base (taxable base) and vatAmount. If the receipt prints no breakdown, return an empty list.
         - Amounts are plain numbers with a dot as decimal separator and no currency symbol.
+        - paymentMethod: CARD if the receipt shows a card payment (TARJETA, VISA, MASTERCARD, CONTACTLESS, a masked card number or a card terminal slip); CASH if it shows EFECTIVO or an ENTREGADO/CAMBIO pair; OTHER if it names another method (Bizum, vale, transferencia); null if no payment method is printed.
     """.trimIndent()
 
     const val USER = "Extract the data from this receipt."

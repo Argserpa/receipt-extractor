@@ -3,6 +3,7 @@
 Usage:
     uv run send_receipt.py ../dataset/images/ticket-001.jpg
     uv run send_receipt.py photo.png --url http://localhost:8081/api/receipts
+    uv run send_receipt.py ../dataset/images/ticket-001.jpg --summary
 """
 
 import argparse
@@ -27,10 +28,27 @@ def send_receipt(image: Path, url: str) -> dict:
     return response.json()
 
 
+def format_summary(result: dict) -> str:
+    """One line: merchant | total currency | latency | input+output tokens. Missing values show as '?'."""
+    receipt = result.get("receipt") or {}
+    merchant = (receipt.get("merchant") or {}).get("name") or "?"
+
+    def or_unknown(value) -> str:
+        return "?" if value is None else str(value)
+
+    total = receipt.get("total")
+    total_text = "?" if total is None else f"{total:.2f}"
+    currency = or_unknown(receipt.get("currency"))
+    latency = or_unknown(result.get("latencyMs"))
+    tokens = f"{or_unknown(result.get('inputTokens'))}+{or_unknown(result.get('outputTokens'))}"
+    return f"{merchant} | {total_text} {currency} | {latency} ms | {tokens} tokens"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Send a receipt photo to the extractor.")
     parser.add_argument("image", type=Path, help="path to a JPEG, PNG, GIF or WebP file")
     parser.add_argument("--url", default=DEFAULT_URL, help=f"extractor endpoint (default: {DEFAULT_URL})")
+    parser.add_argument("--summary", action="store_true", help="print one summary line instead of the full JSON")
     args = parser.parse_args()
 
     if not args.image.is_file():
@@ -46,7 +64,10 @@ def main() -> int:
         print(f"HTTP {error.response.status_code}: {error.response.text}", file=sys.stderr)
         return 1
 
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    if args.summary:
+        print(format_summary(result))
+    else:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
 
 

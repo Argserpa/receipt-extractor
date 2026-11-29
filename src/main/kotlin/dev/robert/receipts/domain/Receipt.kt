@@ -13,6 +13,7 @@ data class Receipt(
     val currency: String,
     val total: BigDecimal,
     val vatLines: List<VatLine>,
+    val paymentMethod: PaymentMethod?,
 )
 
 data class Merchant(
@@ -25,3 +26,5 @@ data class VatLine(
     val base: BigDecimal,
     val vatAmount: BigDecimal,
 )
+
+enum class PaymentMethod { CARD, CASH, OTHER }
