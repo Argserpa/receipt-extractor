@@ -1,0 +1,11 @@
+{
+  "merchant": {
+    "name": "Epic Games",
+    "taxId": null
+  },
+  "issueDate": "2026-09-18",
+  "currency": "EUR",
+  "total": 13.49,
+  "vatLines": [],
+  "paymentMethod": null
+}

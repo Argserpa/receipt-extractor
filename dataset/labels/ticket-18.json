@@ -1,0 +1,11 @@
+{
+  "merchant": {
+    "name": "Remitly",
+    "taxId": null
+  },
+  "issueDate": "2024-07-25",
+  "currency": "EUR",
+  "total": 142.59,
+  "vatLines": [],
+  "paymentMethod": "CARD"
+}

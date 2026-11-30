@@ -1,0 +1,17 @@
+{
+  "merchant": {
+    "name": "Steam",
+    "taxId": "NL824237171B01"
+  },
+  "issueDate": "2025-12-13",
+  "currency": "EUR",
+  "total": 19.5,
+  "vatLines": [
+    {
+      "ratePercent": 21,
+      "base": 16.12,
+      "vatAmount": 3.38
+    }
+  ],
+  "paymentMethod": "CARD"
+}

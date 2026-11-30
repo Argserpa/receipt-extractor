@@ -1,0 +1,17 @@
+{
+  "merchant": {
+    "name": "Anthropic, PBC",
+    "taxId": null
+  },
+  "issueDate": "2026-06-01",
+  "currency": "EUR",
+  "total": 21.78,
+  "vatLines": [
+    {
+      "ratePercent": 21,
+      "base": 18.0,
+      "vatAmount": 3.78
+    }
+  ],
+  "paymentMethod": "CARD"
+}

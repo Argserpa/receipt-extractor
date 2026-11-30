@@ -1,0 +1,11 @@
+{
+  "merchant": {
+    "name": "APK2",
+    "taxId": null
+  },
+  "issueDate": "2025-06-09",
+  "currency": "EUR",
+  "total": 11.08,
+  "vatLines": [],
+  "paymentMethod": null
+}

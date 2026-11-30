@@ -1,0 +1,22 @@
+{
+  "merchant": {
+    "name": "Normal",
+    "taxId": "B44749869"
+  },
+  "issueDate": "2026-11-29",
+  "currency": "EUR",
+  "total": 76.7,
+  "vatLines": [
+    {
+      "ratePercent": 21,
+      "base": 61.97,
+      "vatAmount": 13.03
+    },
+    {
+      "ratePercent": 10,
+      "base": 1.55,
+      "vatAmount": 0.15
+    }
+  ],
+  "paymentMethod": "CASH"
+}

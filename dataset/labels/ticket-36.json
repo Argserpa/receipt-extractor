@@ -1,0 +1,17 @@
+{
+  "merchant": {
+    "name": "Booking.com",
+    "taxId": null
+  },
+  "issueDate": null,
+  "currency": "EUR",
+  "total": 75.46,
+  "vatLines": [
+    {
+      "ratePercent": 10,
+      "base": 64.15,
+      "vatAmount": 6.41
+    }
+  ],
+  "paymentMethod": null
+}

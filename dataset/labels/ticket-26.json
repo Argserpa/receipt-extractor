@@ -1,0 +1,11 @@
+{
+  "merchant": {
+    "name": "Glovo",
+    "taxId": "B67282871"
+  },
+  "issueDate": "2024-10-08",
+  "currency": "EUR",
+  "total": 31.66,
+  "vatLines": [],
+  "paymentMethod": "OTHER"
+}

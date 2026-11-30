@@ -7,7 +7,16 @@
   "currency": "EUR",
   "total": 23.45,
   "vatLines": [
-    { "ratePercent": 10, "base": 14.50, "vatAmount": 1.45 },
-    { "ratePercent": 21, "base": 6.20, "vatAmount": 1.30 }
-  ]
+    {
+      "ratePercent": 10,
+      "base": 14.5,
+      "vatAmount": 1.45
+    },
+    {
+      "ratePercent": 21,
+      "base": 6.2,
+      "vatAmount": 1.3
+    }
+  ],
+  "paymentMethod": "CARD"
 }

@@ -1,0 +1,11 @@
+{
+  "merchant": {
+    "name": "Google Play",
+    "taxId": null
+  },
+  "issueDate": "2024-08-18",
+  "currency": "EUR",
+  "total": 2.99,
+  "vatLines": [],
+  "paymentMethod": "CARD"
+}

@@ -1,0 +1,11 @@
+{
+  "merchant": {
+    "name": "CaixaBank",
+    "taxId": "A08663619"
+  },
+  "issueDate": "2024-10-11",
+  "currency": "EUR",
+  "total": 200.0,
+  "vatLines": [],
+  "paymentMethod": "OTHER"
+}

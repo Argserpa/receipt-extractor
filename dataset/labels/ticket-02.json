@@ -1,0 +1,27 @@
+{
+  "merchant": {
+    "name": "COSTCO WHOLESALE",
+    "taxId": "B86509460"
+  },
+  "issueDate": "2026-11-24",
+  "currency": "EUR",
+  "total": 365.93,
+  "vatLines": [
+    {
+      "ratePercent": 21,
+      "base": 90.88,
+      "vatAmount": 19.08
+    },
+    {
+      "ratePercent": 10,
+      "base": 188.63,
+      "vatAmount": 18.82
+    },
+    {
+      "ratePercent": 4,
+      "base": 46.66,
+      "vatAmount": 1.86
+    }
+  ],
+  "paymentMethod": "CARD"
+}

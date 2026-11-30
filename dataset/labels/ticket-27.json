@@ -1,0 +1,11 @@
+{
+  "merchant": {
+    "name": "WiZink Center",
+    "taxId": null
+  },
+  "issueDate": "2024-08-26",
+  "currency": "EUR",
+  "total": 123.2,
+  "vatLines": [],
+  "paymentMethod": "CARD"
+}

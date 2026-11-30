@@ -1,0 +1,17 @@
+{
+  "merchant": {
+    "name": "Anthropic Ireland, Limited",
+    "taxId": "IE4276970QH"
+  },
+  "issueDate": "2026-11-28",
+  "currency": "USD",
+  "total": 6.05,
+  "vatLines": [
+    {
+      "ratePercent": 21,
+      "base": 5.0,
+      "vatAmount": 1.05
+    }
+  ],
+  "paymentMethod": null
+}

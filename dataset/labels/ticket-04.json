@@ -1,0 +1,17 @@
+{
+  "merchant": {
+    "name": "IKEA",
+    "taxId": "A28812618"
+  },
+  "issueDate": "2026-11-29",
+  "currency": "EUR",
+  "total": 28.86,
+  "vatLines": [
+    {
+      "ratePercent": 21,
+      "base": 23.86,
+      "vatAmount": 5.0
+    }
+  ],
+  "paymentMethod": "CARD"
+}

@@ -1,0 +1,17 @@
+{
+  "merchant": {
+    "name": "POPEYES",
+    "taxId": "B88400569"
+  },
+  "issueDate": "2026-11-29",
+  "currency": "EUR",
+  "total": 49.89,
+  "vatLines": [
+    {
+      "ratePercent": 10,
+      "base": 45.32,
+      "vatAmount": 4.57
+    }
+  ],
+  "paymentMethod": null
+}

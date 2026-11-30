@@ -1,0 +1,22 @@
+{
+  "merchant": {
+    "name": "CASH VECINO",
+    "taxId": "B84727163"
+  },
+  "issueDate": "2026-10-11",
+  "currency": "EUR",
+  "total": 49.02,
+  "vatLines": [
+    {
+      "ratePercent": 10,
+      "base": 7.42,
+      "vatAmount": 0.74
+    },
+    {
+      "ratePercent": 21,
+      "base": 33.77,
+      "vatAmount": 7.09
+    }
+  ],
+  "paymentMethod": "CASH"
+}

@@ -1,0 +1,11 @@
+{
+  "merchant": {
+    "name": "Airbnb",
+    "taxId": "IE9827384L"
+  },
+  "issueDate": "2025-08-09",
+  "currency": "EUR",
+  "total": 236.51,
+  "vatLines": [],
+  "paymentMethod": "CARD"
+}

@@ -1,0 +1,17 @@
+{
+  "merchant": {
+    "name": "Movistar",
+    "taxId": "A82018474"
+  },
+  "issueDate": "2025-12-25",
+  "currency": "EUR",
+  "total": 233.05,
+  "vatLines": [
+    {
+      "ratePercent": 21,
+      "base": 192.6033,
+      "vatAmount": 40.4467
+    }
+  ],
+  "paymentMethod": "OTHER"
+}

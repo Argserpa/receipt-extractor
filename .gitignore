@@ -27,6 +27,7 @@ out/
 ### Dataset: receipt photos contain personal data ###
 dataset/images/*
 !dataset/images/.gitkeep
+dataset/excluded/
 
 ### Python (evals) ###
 evals/.venv/

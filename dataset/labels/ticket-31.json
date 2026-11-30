@@ -1,0 +1,11 @@
+{
+  "merchant": {
+    "name": "Humble Bundle",
+    "taxId": null
+  },
+  "issueDate": "2025-09-03",
+  "currency": "USD",
+  "total": 25.0,
+  "vatLines": [],
+  "paymentMethod": "CARD"
+}
