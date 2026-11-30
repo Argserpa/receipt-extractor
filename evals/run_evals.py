@@ -1,0 +1,145 @@
+"""Send every labelled receipt to the API, compare with its label and print accuracy, latency and tokens.
+
+Usage:
+    uv run run_evals.py                      # whole dataset against the local service
+    uv run run_evals.py --limit 5            # quick check
+    uv run run_evals.py --tag qwen-local     # free text stored in every line
+"""
+
+import argparse
+import json
+import statistics
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import httpx
+
+from compare import FIELDS, FieldResult, compare_receipts, field_accuracy, perfect_rate
+from send_receipt import DEFAULT_URL, send_receipt
+from validate_labels import find_images
+
+HERE = Path(__file__).resolve().parent
+
+
+def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None) -> dict:
+    """One JSONL line. Never raises for HTTP or connection errors: they become ok=false, every field wrong."""
+    expected = json.loads(label_path.read_text(encoding="utf-8"))
+    images = find_images(label_path, images_dir)
+    line = {"id": label_path.stem, "ok": False, "error": None, "tag": tag}
+
+    response = None
+    if not images:
+        line["error"] = f"no image for {label_path.stem} in {images_dir}"
+    else:
+        try:
+            response = send_receipt(images, url)
+        except httpx.HTTPStatusError as e:
+            line["error"] = f"HTTP {e.response.status_code}: {e.response.text[:500]}"
+        except httpx.HTTPError as e:
+            line["error"] = f"{type(e).__name__}: {e}"
+
+    response = response or {}
+    actual = response.get("receipt")
+    line["ok"] = actual is not None
+    if line["ok"] is False and line["error"] is None:
+        line["error"] = "response without receipt"
+
+    results = compare_receipts(expected, actual)
+    line |= {
+        "model": response.get("model"),
+        "promptVersion": response.get("promptVersion"),
+        "extractionId": response.get("extractionId"),
+        "latencyMs": response.get("latencyMs"),
+        "inputTokens": response.get("inputTokens"),
+        "outputTokens": response.get("outputTokens"),
+        "issueCount": len(response.get("issues") or []) if line["ok"] else None,
+        "fields": {r.field: r.correct for r in results},
+        "expected": expected,
+        "actual": actual,
+    }
+    return line
+
+
+def _seconds(ms: float) -> str:
+    return f"{ms / 1000:.1f} s"
+
+
+def summary(lines: list[dict], output: Path) -> str:
+    """The report printed at the end. Latency and tokens only count receipts that answered."""
+    answered = [line for line in lines if line["ok"]]
+    errors = len(lines) - len(answered)
+    models = sorted({str(line["model"]) for line in answered}) or ["?"]
+    prompts = sorted({str(line["promptVersion"]) for line in answered}) or ["?"]
+
+    results = [[FieldResult(field, line["fields"][field], None, None) for field in FIELDS] for line in lines]
+    accuracy = field_accuracy(results)
+
+    try:
+        shown = output.relative_to(HERE)
+    except ValueError:
+        shown = output
+    out = [
+        f"{shown} · model {', '.join(models)} · prompt {', '.join(prompts)} · "
+        f"{len(lines)} receipts · {errors} errors",
+        "",
+        f"{'field':<18} accuracy",
+    ]
+    out += [f"{field:<18} {accuracy.get(field, 0.0) * 100:6.1f} %" for field in FIELDS]
+    out += ["", f"{'perfect receipts':<18} {perfect_rate(results) * 100:6.1f} %"]
+
+    latencies = [line["latencyMs"] for line in answered if line["latencyMs"] is not None]
+    if len(latencies) >= 2:
+        q = statistics.quantiles(latencies, n=100, method="inclusive")
+        out.append(f"{'latency p50 / p95':<18} {_seconds(q[49])} / {_seconds(q[94])}")
+    elif latencies:
+        out.append(f"{'latency p50 / p95':<18} {_seconds(latencies[0])} / {_seconds(latencies[0])}")
+
+    tokens_in = [line["inputTokens"] for line in answered if line["inputTokens"] is not None]
+    tokens_out = [line["outputTokens"] for line in answered if line["outputTokens"] is not None]
+    if tokens_in and tokens_out:
+        out.append(f"{'tokens in / out':<18} {statistics.mean(tokens_in):.0f} / {statistics.mean(tokens_out):.0f} (mean)")
+    return "\n".join(out)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run the evaluation over the labelled dataset.")
+    parser.add_argument("--labels", type=Path, default=HERE / "../dataset/labels")
+    parser.add_argument("--images", type=Path, default=HERE / "../dataset/images")
+    parser.add_argument("--url", default=DEFAULT_URL, help=f"extractor endpoint (default: {DEFAULT_URL})")
+    parser.add_argument("--limit", type=int, help="only the first N receipts")
+    parser.add_argument("--tag", help="free text stored in every line (e.g. qwen-local)")
+    args = parser.parse_args()
+
+    label_paths = sorted(p for p in args.labels.glob("*.json") if not p.name.startswith("_"))[: args.limit]
+    if not label_paths:
+        print(f"No labels found in {args.labels}", file=sys.stderr)
+        return 1
+
+    results_dir = HERE / "results"
+    results_dir.mkdir(exist_ok=True)
+    output = results_dir / f"{datetime.now():%Y-%m-%dT%H-%M-%S}.jsonl"
+
+    lines = []
+    try:
+        with output.open("w", encoding="utf-8") as f:
+            for i, path in enumerate(label_paths, 1):
+                line = evaluate_one(path, args.images, args.url, args.tag)
+                f.write(json.dumps(line, ensure_ascii=False) + "\n")
+                f.flush()  # Ctrl+C keeps what was already measured
+                lines.append(line)
+                right = sum(line["fields"].values())
+                status = f"{right}/{len(FIELDS)} fields" if line["ok"] else f"ERROR {line['error']}"
+                print(f"[{i}/{len(label_paths)}] {line['id']}  {status}", file=sys.stderr)
+    except KeyboardInterrupt:
+        print("\nInterrupted: summary of the receipts done so far.", file=sys.stderr)
+
+    if not lines:
+        return 1
+    print()
+    print(summary(lines, output))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
