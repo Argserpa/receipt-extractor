@@ -1,0 +1,157 @@
+"""Check that the hand-made labels in dataset/labels are well formed and add up.
+
+Usage:
+    uv run validate_labels.py
+    uv run validate_labels.py --labels ../dataset/labels --images ../dataset/images
+"""
+
+import argparse
+import sys
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+TOLERANCE = Decimal("0.02")
+SPANISH_RATES = {Decimal(0), Decimal(4), Decimal(10), Decimal(21)}
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+CENT = Decimal("0.01")
+
+# Spanish NIF/CIF (9 characters) or an intra-EU VAT number: country prefix + 2 to 13 characters.
+TAX_ID_PATTERN = r"^([A-Z0-9]{9}|[A-Z]{2}[A-Z0-9]{2,13})$"
+
+
+class Merchant(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1)
+    taxId: str | None = Field(pattern=TAX_ID_PATTERN)
+
+
+class VatLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ratePercent: Decimal = Field(ge=0)
+    base: Decimal
+    vatAmount: Decimal
+
+
+class Label(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    merchant: Merchant
+    issueDate: date | None
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    total: Decimal = Field(gt=0)
+    vatLines: list[VatLine]
+    paymentMethod: Literal["CARD", "CASH", "OTHER"] | None
+
+
+def load_label(path: Path) -> Label:
+    """Read the JSON and validate it with pydantic. Raises ValidationError if it doesn't fit the schema."""
+    return Label.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def check_label(label: Label, today: date) -> list[str]:
+    """Rules pydantic can't express. One message per problem; [] if everything adds up."""
+    problems = []
+
+    for i, line in enumerate(label.vatLines):
+        if line.ratePercent not in SPANISH_RATES:
+            problems.append(f"vatLines[{i}]: rate {line.ratePercent} is not 0, 4, 10 or 21")
+        expected = (line.base * line.ratePercent / 100).quantize(CENT)
+        if abs(line.vatAmount - expected) > TOLERANCE:
+            problems.append(
+                f"vatLines[{i}]: VAT {line.vatAmount} != {line.base} x {line.ratePercent} % = {expected}"
+            )
+
+    rates = [line.ratePercent for line in label.vatLines]
+    repeated = sorted({rate for rate in rates if rates.count(rate) > 1})
+    if repeated:
+        problems.append(f"vatLines: rate(s) {', '.join(map(str, repeated))} appear more than once")
+
+    if label.vatLines:
+        lines_total = sum(line.base + line.vatAmount for line in label.vatLines)
+        if abs(label.total - lines_total) > TOLERANCE:
+            problems.append(f"total {label.total} != base + VAT of the lines {lines_total}")
+
+    if label.issueDate is not None and label.issueDate > today:
+        problems.append(f"issueDate {label.issueDate} is after today ({today})")
+
+    return problems
+
+
+def find_images(label_path: Path, images_dir: Path) -> list[Path]:
+    """All photos of the receipt: `ticket-07.jpg`, or its parts `ticket-07-00.jpg`, `ticket-07-01.jpg`… in order."""
+    stem = label_path.stem
+    candidates = [p for p in images_dir.glob(f"{stem}*") if p.suffix.lower() in IMAGE_EXTENSIONS]
+    single = [p for p in candidates if p.stem == stem]
+    if single:
+        return single[:1]
+    parts = [p for p in candidates if p.stem.startswith(f"{stem}-") and p.stem[len(stem) + 1 :].isdigit()]
+    return sorted(parts)
+
+
+def find_image(label_path: Path, images_dir: Path) -> Path | None:
+    """The image with the same name (.jpg, .jpeg, .png, .webp or .gif), or the first part of a multi-photo receipt."""
+    images = find_images(label_path, images_dir)
+    return images[0] if images else None
+
+
+def _format_validation_error(error: ValidationError) -> list[str]:
+    messages = []
+    for e in error.errors():
+        where = ".".join(str(part) for part in e["loc"]) or "label"
+        messages.append(f"{where}: {e['msg']}")
+    return messages
+
+
+def validate_file(label_path: Path, images_dir: Path, today: date | None = None) -> list[str]:
+    """Everything together: image + schema + check_label. Never raises; errors go into the list."""
+    today = today or date.today()
+    problems = []
+
+    if find_image(label_path, images_dir) is None:
+        problems.append(f"no image named {label_path.stem}.* or {label_path.stem}-NN.* in {images_dir}")
+
+    try:
+        label = load_label(label_path)
+    except ValidationError as e:
+        return problems + _format_validation_error(e)
+    except (OSError, UnicodeDecodeError) as e:
+        return problems + [f"label: cannot read file ({e})"]
+
+    return problems + check_label(label, today)
+
+
+def main() -> int:
+    here = Path(__file__).resolve().parent
+    parser = argparse.ArgumentParser(description="Validate the hand-made receipt labels.")
+    parser.add_argument("--labels", type=Path, default=here / "../dataset/labels")
+    parser.add_argument("--images", type=Path, default=here / "../dataset/images")
+    args = parser.parse_args()
+
+    label_paths = sorted(p for p in args.labels.glob("*.json") if not p.name.startswith("_"))
+    if not label_paths:
+        print(f"No labels found in {args.labels}", file=sys.stderr)
+        return 1
+
+    ok = 0
+    for path in label_paths:
+        problems = validate_file(path, args.images)
+        if problems:
+            print(f"FAIL {path.stem}")
+            for problem in problems:
+                print(f"     - {problem}")
+        else:
+            ok += 1
+            print(f"OK   {path.stem}")
+
+    print(f"{ok}/{len(label_paths)} labels OK")
+    return 0 if ok == len(label_paths) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
