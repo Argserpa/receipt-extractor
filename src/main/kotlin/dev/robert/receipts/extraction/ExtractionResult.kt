@@ -12,6 +12,8 @@ data class ExtractionResult(
     val inputTokens: Int?,
     val outputTokens: Int?,
     val issues: List<ValidationIssue> = emptyList(),
+    /** Row in `extractions`, so every eval result points at its stored extraction. */
+    val extractionId: Long? = null,
 )
 
 class ExtractionFailedException(message: String) : RuntimeException(message)

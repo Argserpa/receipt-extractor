@@ -1,0 +1,14 @@
+# Postgres para desarrollo. Con spring-boot-docker-compose, ./gradlew bootRun lo arranca y configura la conexión.
+# Imagen de pgvector desde ya, para no cambiarla el día 10.
+services:
+  postgres:
+    image: 'pgvector/pgvector:pg17'
+    environment:
+      - 'POSTGRES_DB=receipts'
+      - 'POSTGRES_USER=receipts'
+      - 'POSTGRES_PASSWORD=receipts'
+    ports:
+      - '5432:5432'
+    labels:
+      # Spring Boot reconoce la imagen por su nombre; la etiqueta lo deja explícito para pgvector
+      org.springframework.boot.service-connection: postgres

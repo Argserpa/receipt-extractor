@@ -25,6 +25,12 @@ dependencies {
     implementation(platform("org.springframework.ai:spring-ai-bom:2.1.0"))
 
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-data-jdbc")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    implementation("org.flywaydb:flyway-database-postgresql")
+    runtimeOnly("org.postgresql:postgresql")
+    // Arranca compose.yaml (Postgres) con bootRun y configura la conexión; no va en el jar ni en los tests
+    developmentOnly("org.springframework.boot:spring-boot-docker-compose")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
 
@@ -34,6 +40,11 @@ dependencies {
     // implementation("org.springframework.ai:spring-ai-starter-model-ollama")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-data-jdbc-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
+    testImplementation("org.springframework.boot:spring-boot-testcontainers")
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -51,7 +62,8 @@ tasks.register<BootRun>("bootRunAnthropic") {
     group = "application"
     description = "Runs this project as a Spring Boot application using the Anthropic API (profile 'anthropic')."
     // Igual que bootRun, pero sin depender de esa tarea (si no, Gradle arrancaría también bootRun)
-    classpath = sourceSets.main.get().runtimeClasspath
+    // + developmentOnly, como bootRun: sin spring-boot-docker-compose no arrancaría Postgres
+    classpath = sourceSets.main.get().runtimeClasspath + configurations["developmentOnly"]
     mainClass.set(tasks.named<ResolveMainClassName>("resolveMainClassName").flatMap { task -> task.outputFile.map { it.asFile.readText().trim() } })
     systemProperty("spring.profiles.active", "anthropic")
 }
