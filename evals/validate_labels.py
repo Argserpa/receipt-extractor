@@ -15,6 +15,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 TOLERANCE = Decimal("0.02")
+# Per-line VAT tolerance is max(0.02, 0.05 % of the base): per-item VAT rounding drifts on big bases.
+VAT_RELATIVE_TOLERANCE = Decimal("0.0005")
 SPANISH_RATES = {Decimal(0), Decimal(4), Decimal(10), Decimal(21)}
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 CENT = Decimal("0.01")
@@ -62,9 +64,10 @@ def check_label(label: Label, today: date) -> list[str]:
         if line.ratePercent not in SPANISH_RATES:
             problems.append(f"vatLines[{i}]: rate {line.ratePercent} is not 0, 4, 10 or 21")
         expected = (line.base * line.ratePercent / 100).quantize(CENT)
-        if abs(line.vatAmount - expected) > TOLERANCE:
+        if abs(line.vatAmount - expected) > max(TOLERANCE, abs(line.base) * VAT_RELATIVE_TOLERANCE):
             problems.append(
-                f"vatLines[{i}]: VAT {line.vatAmount} != {line.base} x {line.ratePercent} % = {expected}"
+                f"vatLines[{i}]: {line.ratePercent} % line: base {line.base} x {line.ratePercent} % = {expected}, "
+                f"but VAT is {line.vatAmount}"
             )
 
     rates = [line.ratePercent for line in label.vatLines]

@@ -180,3 +180,13 @@ def test_label_needs_an_image_with_the_same_name(tmp_path):
     problems = problems_for(tmp_path, valid_label(), with_image=False)
     assert len(problems) == 1
     assert "image" in problems[0]
+
+
+def test_big_bases_allow_per_item_rounding_drift(tmp_path):
+    # Costco prints 188.63 x 10 % as 18.82; 0.05 % of 188.63 is 0.094, so 4 cents pass and 10 don't.
+    costco = valid_label() | {"total": 207.45, "vatLines": [{"ratePercent": 10, "base": 188.63, "vatAmount": 18.82}]}
+    assert problems_for(tmp_path / "a", costco) == []
+    too_far = valid_label() | {"total": 207.39, "vatLines": [{"ratePercent": 10, "base": 188.63, "vatAmount": 18.76}]}
+    problems = problems_for(tmp_path / "b", too_far)
+    assert len(problems) == 1
+    assert "vatLines[0]" in problems[0]

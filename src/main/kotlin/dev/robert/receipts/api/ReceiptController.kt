@@ -3,6 +3,7 @@ package dev.robert.receipts.api
 import dev.robert.receipts.extraction.ExtractionResult
 import dev.robert.receipts.extraction.ReceiptExtractor
 import dev.robert.receipts.extraction.ReceiptImage
+import dev.robert.receipts.validation.ReceiptValidator
 import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -17,7 +18,10 @@ import org.springframework.web.server.ResponseStatusException
 
 @RestController
 @RequestMapping("/api/receipts")
-class ReceiptController(private val extractor: ReceiptExtractor) {
+class ReceiptController(
+    private val extractor: ReceiptExtractor,
+    private val validator: ReceiptValidator,
+) {
 
     /**
      * One receipt per request. Send several "image" parts when a long receipt needs more than one photo;
@@ -31,7 +35,8 @@ class ReceiptController(private val extractor: ReceiptExtractor) {
         if (images.size > MAX_IMAGES) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many images: ${images.size} (max $MAX_IMAGES)")
         }
-        return extractor.extract(images.map(::toReceiptImage))
+        val result = extractor.extract(images.map(::toReceiptImage))
+        return result.copy(issues = validator.validate(result.receipt))
     }
 
     private fun toReceiptImage(image: MultipartFile): ReceiptImage {

@@ -22,7 +22,6 @@ These labels are correct (they match what is printed) but break a validation rul
 
 | Ticket | Rule | Why |
 | --- | --- | --- |
-| 02 Costco | VAT ≈ base × rate | Prints 10 % VAT 18.82 on 188.63 (18.86). VAT is computed per line; the totals do add up. |
 | 03 Popeyes | VAT ≈ base × rate | Prints only "10 % IVA 4,57" and the total; base = total − VAT = 45.32, and 45.32 × 10 % = 4.53. |
 | 23 Booking (Belgium) | Spanish rate | Belgian 12 % VAT. |
 | 36 Booking (France) | total = base + VAT | The 75.46 paid includes a 4.90 tourist tax outside the VAT breakdown (70.56). |
