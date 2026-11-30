@@ -1,0 +1,44 @@
+package dev.robert.receipts.validation
+
+import com.fasterxml.jackson.annotation.JsonTypeInfo
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/** Something on the extracted receipt that doesn't add up. The model proposes, the code checks. */
+@JsonTypeInfo(use = JsonTypeInfo.Id.SIMPLE_NAME, property = "type")
+sealed interface ValidationIssue {
+    /** In English, for the API response. */
+    val message: String
+}
+
+data class TotalMismatch(val total: BigDecimal, val sumOfLines: BigDecimal) : ValidationIssue {
+    override val message get() = "Total ${total.toPlainString()} does not match the VAT breakdown (${sumOfLines.toPlainString()})"
+}
+
+data class VatAmountMismatch(val ratePercent: BigDecimal, val expected: BigDecimal, val actual: BigDecimal) : ValidationIssue {
+    override val message
+        get() = "VAT at ${ratePercent.stripTrailingZeros().toPlainString()} % should be ${expected.toPlainString()}, " +
+            "not ${actual.toPlainString()}"
+}
+
+data class InvalidVatRate(val ratePercent: BigDecimal) : ValidationIssue {
+    override val message get() = "VAT rate ${ratePercent.stripTrailingZeros().toPlainString()} % is not a Spanish rate (0, 4, 10 or 21)"
+}
+
+data class InvalidTaxId(val taxId: String) : ValidationIssue {
+    override val message get() = "Tax id '$taxId' is not a valid Spanish NIF, NIE or CIF"
+}
+
+data class FutureIssueDate(val issueDate: LocalDate, val today: LocalDate) : ValidationIssue {
+    override val message get() = "Issue date $issueDate is after today ($today)"
+}
+
+/** The receipt field the issue is about. No `else`: a new issue type won't compile until it gets a field. */
+val ValidationIssue.field: String
+    get() = when (this) {
+        is TotalMismatch -> "total"
+        is VatAmountMismatch -> "vatLines"
+        is InvalidVatRate -> "vatLines"
+        is InvalidTaxId -> "merchant.taxId"
+        is FutureIssueDate -> "issueDate"
+    }
