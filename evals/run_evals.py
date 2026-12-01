@@ -11,11 +11,13 @@ import json
 import statistics
 import sys
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 
 import httpx
 
 from compare import FIELDS, FieldResult, compare_receipts, field_accuracy, perfect_rate
+from pricing import cost_usd
 from send_receipt import DEFAULT_URL, send_receipt
 from validate_labels import find_images
 
@@ -54,6 +56,7 @@ def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None) 
         "inputTokens": response.get("inputTokens"),
         "outputTokens": response.get("outputTokens"),
         "issueCount": len(response.get("issues") or []) if line["ok"] else None,
+        "costUsd": _as_float(cost_usd(response.get("model"), response.get("inputTokens"), response.get("outputTokens"))),
         "fields": {r.field: r.correct for r in results},
         "expected": expected,
         "actual": actual,
@@ -99,7 +102,19 @@ def summary(lines: list[dict], output: Path) -> str:
     tokens_out = [line["outputTokens"] for line in answered if line["outputTokens"] is not None]
     if tokens_in and tokens_out:
         out.append(f"{'tokens in / out':<18} {statistics.mean(tokens_in):.0f} / {statistics.mean(tokens_out):.0f} (mean)")
+
+    costs = [line.get("costUsd") for line in answered]
+    known = [c for c in costs if c is not None]
+    if known:
+        unknown = len(costs) - len(known)
+        note = f"  ({unknown} receipts without price)" if unknown else ""
+        out.append(f"{'cost per receipt':<18} ${statistics.mean(known):.5f} (mean) · ${sum(known):.4f} total{note}")
     return "\n".join(out)
+
+
+def _as_float(value: Decimal | None) -> float | None:
+    """JSON has no Decimal; a float is precise enough for a report."""
+    return None if value is None else float(value)
 
 
 def main() -> int:

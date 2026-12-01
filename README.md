@@ -7,7 +7,7 @@ Extracts structured data (merchant, tax ID, date, total and VAT breakdown) from 
 ## Stack
 
 - Kotlin, Java 21, Spring Boot 4.2, Spring AI 2.1
-- Local vision model (Qwen3.6-35B-A3B on llama.cpp, OpenAI-compatible API) by default; Claude Haiku 4.5 / Sonnet 5 through the Anthropic API with the `anthropic` profile
+- Local vision model (Qwen3.6-35B-A3B on llama.cpp, OpenAI-compatible API) by default; Claude Haiku 5.5 / Sonnet 5.5 through the Anthropic API with the `anthropic` profile
 - PostgreSQL + pgvector (planned)
 - Python 3.13 + uv for scripts and evals
 
@@ -27,7 +27,7 @@ With Anthropic:
 
 ```bash
 export ANTHROPIC_API_KEY=<your key>
-./gradlew bootRun --args='--spring.profiles.active=anthropic'
+./gradlew bootRunAnthropic   # same as: ./gradlew bootRun --args='--spring.profiles.active=anthropic'
 ```
 
 Send a receipt:
@@ -50,7 +50,7 @@ curl -F "image=@top.jpg" -F "image=@middle.jpg" -F "image=@bottom.jpg" http://lo
 
 Every file in one call is treated as part of one receipt, so send different receipts in separate calls.
 
-Switch model with `RECEIPTS_MODEL` (e.g. `RECEIPTS_MODEL=claude-sonnet-5` with the `anthropic` profile).
+Switch model with `RECEIPTS_MODEL` (e.g. `RECEIPTS_MODEL=claude-sonnet-5-5` with the `anthropic` profile; the default there is `claude-haiku-5-5`).
 
 ## API
 
@@ -71,13 +71,27 @@ Switch model with `RECEIPTS_MODEL` (e.g. `RECEIPTS_MODEL=claude-sonnet-5` with t
       { "ratePercent": 21, "base": 6.20, "vatAmount": 1.30 }
     ]
   },
-  "model": "claude-haiku-4-5",
-  "promptVersion": "v1",
+  "model": "claude-haiku-5-5",
+  "promptVersion": "v2",
   "latencyMs": 2140,
   "inputTokens": 1650,
   "outputTokens": 210
 }
 ```
+
+## Results
+
+Baseline, prompt `v2`, 36 hand-labelled receipts (2026-11-30). Field accuracy over all receipts; a receipt is *perfect* when all six fields are right.
+
+| Model | Perfect receipts | Name | Tax ID | Date | Total | VAT lines | Payment | p50 / p95 | Cost per receipt |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| qwen3.6-35b (local) | 50.0 % | 55.6 % | 86.1 % | 91.7 % | 100 % | 88.9 % | 77.8 % | 7.9 s / 17.0 s | $0 |
+| Claude Haiku 5.5 | pending | | | | | | | | |
+| Claude Sonnet 5.5 | pending | | | | | | | | |
+
+The local model reads amounts well (total 100 %) but picks the wrong text for the merchant name: legal name, branch or product instead of the brand (16 of 36 field errors). Five more errors come from a single unreadable, vertically printed tax ID on one telecom bill template, which no prompt can fix but the check-digit validator catches. Details in [docs/error-analysis.md](docs/error-analysis.md).
+
+Run it: `cd evals && uv run run_evals.py --tag <name>` with the service running. Cost uses `evals/pricing.py` (Anthropic list prices, 2026-12-01); images are most of the ~3,900 input tokens per receipt, so a lower image resolution is the obvious next lever for cost.
 
 ## Roadmap
 

@@ -6,7 +6,7 @@ package dev.robert.receipts.extraction
  */
 object Prompts {
 
-    const val VERSION = "v3"
+    const val VERSION = "v2"
 
     val SYSTEM = """
         You extract structured data from photos of Spanish purchase receipts (tickets and facturas simplificadas).

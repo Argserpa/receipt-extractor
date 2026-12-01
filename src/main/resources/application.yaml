@@ -24,7 +24,7 @@ spring:
       chat:
         model: ${RECEIPTS_MODEL:qwen3.6-35b}   # el --alias del docker-compose
         max-tokens: 2048
-        temperature: 0.2      # extracción: queremos respuestas estables, no creativas
+        temperature: 0        # día 6: extracción determinista; las diferencias entre ejecuciones son ruido del modelo, no azar
         timeout: 5m           # modelo local con expertos en RAM: la primera imagen puede tardar
         extra-body:
           # Qwen3 "piensa" por defecto: para extraer un ticket no hace falta y multiplica la latencia

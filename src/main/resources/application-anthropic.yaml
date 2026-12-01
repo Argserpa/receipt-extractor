@@ -1,5 +1,6 @@
 # Perfil "anthropic": usa la API de Anthropic en lugar de la LLM local
-# Arranque:  ANTHROPIC_API_KEY=... ./gradlew bootRun --args='--spring.profiles.active=anthropic'
+# Arranque:  ANTHROPIC_API_KEY=... ./gradlew bootRunAnthropic
+# Otro modelo: RECEIPTS_MODEL=claude-sonnet-5-5 ./gradlew bootRunAnthropic
 
 spring:
   ai:
@@ -8,6 +9,9 @@ spring:
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}   # obligatoria: ApiKeyCheck para el arranque si falta
       chat:
-        # Haiku by default (cheap and fast). On day 6 you compare it with claude-sonnet-5.
-        model: ${RECEIPTS_MODEL:claude-haiku-4-5}
-        max-tokens: 1024
+        # Haiku by default (cheap and fast). Day 6 compares it with claude-sonnet-5-5.
+        model: ${RECEIPTS_MODEL:claude-haiku-5-5}
+        # Haiku 5.5 and Sonnet 5.5 think by default (adaptive thinking): leave room for it,
+        # otherwise the JSON gets cut off at max-tokens.
+        max-tokens: 16000
+        # No temperature: Haiku 5.5 and Sonnet 5.5 reject any non-default sampling value with a 400.

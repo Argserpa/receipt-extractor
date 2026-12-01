@@ -30,6 +30,7 @@ dependencies {
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
     // Arranca compose.yaml (Postgres) con bootRun y configura la conexión; no va en el jar ni en los tests
+    developmentOnly(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)) // bootRunAnthropic resuelve developmentOnly por su cuenta: sin el BOM no encuentra la versión
     developmentOnly("org.springframework.boot:spring-boot-docker-compose")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
