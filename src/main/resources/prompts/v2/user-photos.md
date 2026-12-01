@@ -1,0 +1,1 @@
+These <count> photos show different parts of the same receipt, in order from top to bottom. Consecutive photos may overlap: treat each printed line as appearing once, even if it is visible in two photos. Extract the data from the whole receipt.

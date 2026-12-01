@@ -8,10 +8,12 @@ import org.springframework.stereotype.Service
 import org.springframework.util.MimeType
 
 @Service
-class ReceiptExtractor(chatClientBuilder: ChatClient.Builder) {
+class ReceiptExtractor(chatClientBuilder: ChatClient.Builder, prompts: PromptLibrary) {
+
+    private val prompt: Prompt = prompts.active
 
     private val chatClient: ChatClient = chatClientBuilder
-        .defaultSystem(Prompts.SYSTEM)
+        .defaultSystem(prompt.system)
         .build()
 
     /** One receipt, possibly split across several photos (in top-to-bottom order). */
@@ -22,7 +24,7 @@ class ReceiptExtractor(chatClientBuilder: ChatClient.Builder) {
 
         // responseEntity() gives us both the typed Receipt and the raw ChatResponse (model, token usage).
         val result = chatClient.prompt()
-            .user { spec -> spec.text(Prompts.userForPhotos(images.size)).media(*media.toTypedArray()) }
+            .user { spec -> spec.text(prompt.userText(images.size)).media(*media.toTypedArray()) }
             .call()
             .responseEntity(Receipt::class.java)
 
@@ -35,7 +37,7 @@ class ReceiptExtractor(chatClientBuilder: ChatClient.Builder) {
         return ExtractionResult(
             receipt = receipt,
             model = metadata?.model,
-            promptVersion = Prompts.VERSION,
+            promptVersion = prompt.version,
             latencyMs = latencyMs,
             inputTokens = metadata?.usage?.promptTokens,
             outputTokens = metadata?.usage?.completionTokens,

@@ -7,16 +7,11 @@ Usage:
 """
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
 from compare import FIELDS
-
-
-def load_run(path: Path) -> list[dict]:
-    with path.open(encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+from compare_runs import load_run
 
 
 def field_value(receipt: dict | None, field: str):

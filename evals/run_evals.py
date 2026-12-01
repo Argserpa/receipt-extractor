@@ -4,6 +4,7 @@ Usage:
     uv run run_evals.py                      # whole dataset against the local service
     uv run run_evals.py --limit 5            # quick check
     uv run run_evals.py --tag qwen-local     # free text stored in every line
+    uv run run_evals.py --split dev          # only the receipts listed under "dev" in ../dataset/splits.json
 """
 
 import argparse
@@ -24,11 +25,11 @@ from validate_labels import find_images
 HERE = Path(__file__).resolve().parent
 
 
-def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None) -> dict:
+def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None, split: str = "all") -> dict:
     """One JSONL line. Never raises for HTTP or connection errors: they become ok=false, every field wrong."""
     expected = json.loads(label_path.read_text(encoding="utf-8"))
     images = find_images(label_path, images_dir)
-    line = {"id": label_path.stem, "ok": False, "error": None, "tag": tag}
+    line = {"id": label_path.stem, "ok": False, "error": None, "tag": tag, "split": split}
 
     response = None
     if not images:
@@ -62,6 +63,15 @@ def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None) 
         "actual": actual,
     }
     return line
+
+
+def select_split(label_paths: list[Path], splits_file: Path, split: str) -> list[Path]:
+    """Keep the labels of one split ("dev" or "test"); "all" keeps everything."""
+    if split == "all":
+        return label_paths
+    splits = json.loads(splits_file.read_text(encoding="utf-8"))
+    wanted = set(splits[split])
+    return [p for p in label_paths if p.stem in wanted]
 
 
 def _seconds(ms: float) -> str:
@@ -124,9 +134,13 @@ def main() -> int:
     parser.add_argument("--url", default=DEFAULT_URL, help=f"extractor endpoint (default: {DEFAULT_URL})")
     parser.add_argument("--limit", type=int, help="only the first N receipts")
     parser.add_argument("--tag", help="free text stored in every line (e.g. qwen-local)")
+    parser.add_argument("--split", choices=("dev", "test", "all"), default="all",
+                        help="iterate on dev, check test only at the end (default: all)")
+    parser.add_argument("--splits-file", type=Path, default=HERE / "../dataset/splits.json")
     args = parser.parse_args()
 
-    label_paths = sorted(p for p in args.labels.glob("*.json") if not p.name.startswith("_"))[: args.limit]
+    label_paths = sorted(p for p in args.labels.glob("*.json") if not p.name.startswith("_"))
+    label_paths = select_split(label_paths, args.splits_file, args.split)[: args.limit]
     if not label_paths:
         print(f"No labels found in {args.labels}", file=sys.stderr)
         return 1
@@ -139,7 +153,7 @@ def main() -> int:
     try:
         with output.open("w", encoding="utf-8") as f:
             for i, path in enumerate(label_paths, 1):
-                line = evaluate_one(path, args.images, args.url, args.tag)
+                line = evaluate_one(path, args.images, args.url, args.tag, args.split)
                 f.write(json.dumps(line, ensure_ascii=False) + "\n")
                 f.flush()  # Ctrl+C keeps what was already measured
                 lines.append(line)

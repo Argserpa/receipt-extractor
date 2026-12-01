@@ -50,6 +50,8 @@ curl -F "image=@top.jpg" -F "image=@middle.jpg" -F "image=@bottom.jpg" http://lo
 
 Every file in one call is treated as part of one receipt, so send different receipts in separate calls.
 
+Switch prompt with `RECEIPTS_PROMPT` (default `v3`; versions live in `src/main/resources/prompts/`, history in its `CHANGELOG.md`).
+
 Switch model with `RECEIPTS_MODEL` (e.g. `RECEIPTS_MODEL=claude-sonnet-5-5` with the `anthropic` profile; the default there is `claude-haiku-5-5`).
 
 ## API

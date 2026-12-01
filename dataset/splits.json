@@ -1,0 +1,42 @@
+{
+  "dev": [
+    "ticket-00",
+    "ticket-01",
+    "ticket-02",
+    "ticket-03",
+    "ticket-04",
+    "ticket-05",
+    "ticket-06",
+    "ticket-07",
+    "ticket-08",
+    "ticket-09",
+    "ticket-10",
+    "ticket-11",
+    "ticket-12",
+    "ticket-13",
+    "ticket-14",
+    "ticket-15",
+    "ticket-16",
+    "ticket-17",
+    "ticket-18",
+    "ticket-19",
+    "ticket-20",
+    "ticket-21",
+    "ticket-22",
+    "ticket-23"
+  ],
+  "test": [
+    "ticket-24",
+    "ticket-25",
+    "ticket-26",
+    "ticket-27",
+    "ticket-28",
+    "ticket-30",
+    "ticket-31",
+    "ticket-32",
+    "ticket-33",
+    "ticket-34",
+    "ticket-35",
+    "ticket-36"
+  ]
+}
