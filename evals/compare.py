@@ -132,3 +132,30 @@ def perfect_rate(results: list[list[FieldResult]]) -> float:
     if not results:
         return 0.0
     return sum(all(r.correct for r in receipt) for receipt in results) / len(results)
+
+
+# --- day 11: policy assessment -----------------------------------------------------------------
+
+POLICY_FIELDS = ("category", "policyVerdict", "policyRule")
+
+
+def compare_policy(expected: dict, actual_policy: dict | None) -> list[FieldResult]:
+    """Category and verdict must be equal; policyRule is right if any expected rule was cited.
+
+    Labels without policy fields give []. A label with policyRuleIds [] (no rule covers the expense) has
+    no policyRule result: there is nothing to cite, and citing a general rule there is not an error.
+    actual_policy=None (no assessment) makes every field that counts wrong.
+    """
+    if expected.get("category") is None:
+        return []
+    actual = actual_policy or {}
+    want_rules = expected.get("policyRuleIds") or []
+    cited = actual.get("citedRuleIds") or []
+    results = [
+        FieldResult("category", actual.get("category") == expected["category"], expected["category"], actual.get("category")),
+        FieldResult("policyVerdict", actual.get("verdict") == expected.get("policyVerdict"),
+                    expected.get("policyVerdict"), actual.get("verdict")),
+    ]
+    if want_rules:
+        results.append(FieldResult("policyRule", any(rule in cited for rule in want_rules), want_rules, cited))
+    return results

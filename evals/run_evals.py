@@ -18,7 +18,7 @@ from pathlib import Path
 
 import httpx
 
-from compare import FIELDS, FieldResult, compare_receipts, field_accuracy, perfect_rate
+from compare import FIELDS, POLICY_FIELDS, FieldResult, compare_policy, compare_receipts, field_accuracy, perfect_rate
 from pricing import cost_usd
 from send_receipt import DEFAULT_URL, send_receipt
 from validate_labels import find_images
@@ -50,6 +50,9 @@ def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None, 
         line["error"] = "response without receipt"
 
     results = compare_receipts(expected, actual)
+    issues = response.get("issues") or []
+    receipt_issues = [i for i in issues if i.get("type") != "UngroundedCitation"]
+    policy = response.get("policy")
     line |= {
         "model": response.get("model"),
         "promptVersion": response.get("promptVersion"),
@@ -57,7 +60,9 @@ def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None, 
         "latencyMs": response.get("latencyMs"),
         "inputTokens": response.get("inputTokens"),
         "outputTokens": response.get("outputTokens"),
-        "issueCount": len(response.get("issues") or []) if line["ok"] else None,
+        # Issues of the receipt itself; ungrounded citations are a policy metric, counted apart.
+        "issueCount": len(receipt_issues) if line["ok"] else None,
+        "ungroundedCitations": len(issues) - len(receipt_issues) if line["ok"] else None,
         "attempts": response.get("attempts"),
         "mode": response.get("mode"),
         "llmCalls": response.get("llmCalls"),
@@ -65,6 +70,10 @@ def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None, 
         "inCatalog": in_catalog(expected),
         "costUsd": _as_float(cost_usd(response.get("model"), response.get("inputTokens"), response.get("outputTokens"))),
         "fields": {r.field: r.correct for r in results},
+        "policy": policy,
+        "policyFields": {r.field: r.correct for r in compare_policy(expected, policy if line["ok"] else None)},
+        "policyCostUsd": _as_float(cost_usd(response.get("model"), (policy or {}).get("inputTokens"),
+                                            (policy or {}).get("outputTokens"))) if policy else None,
         "expected": expected,
         "actual": actual,
     }
@@ -166,7 +175,29 @@ def summary(lines: list[dict], output: Path) -> str:
         unknown = len(costs) - len(known)
         note = f"  ({unknown} receipts without price)" if unknown else ""
         out.append(f"{'cost per receipt':<18} ${statistics.mean(known):.5f} (mean) · ${sum(known):.4f} total{note}")
+    out += _policy_block(lines)
     return "\n".join(out)
+
+
+def _policy_block(lines: list[dict]) -> list[str]:
+    """Category, verdict and cited rule, over the receipts whose label has them; plus ungrounded citations."""
+    scored = [line for line in lines if line.get("policyFields")]
+    if not scored:
+        return []
+    results = [[FieldResult(f, ok, None, None) for f, ok in line["policyFields"].items()] for line in scored]
+    accuracy = field_accuracy(results)
+    out = ["", f"{'policy':<18} accuracy over {len(scored)} labelled receipts"]
+    for field in POLICY_FIELDS:
+        n = sum(1 for line in scored if field in line["policyFields"])
+        if n:
+            out.append(f"{field:<18} {accuracy[field] * 100:6.1f} %" + (f"  (of {n})" if n != len(scored) else ""))
+    assessed = [line for line in lines if line.get("policy")]
+    ungrounded = sum(line.get("ungroundedCitations") or 0 for line in lines)
+    out.append(f"{'ungrounded cites':<18} {ungrounded} in {len(assessed)} assessments")
+    costs = [line["policyCostUsd"] for line in assessed if line.get("policyCostUsd") is not None]
+    if costs:
+        out.append(f"{'policy cost':<18} ${statistics.mean(costs):.5f} per receipt (mean), on top of extraction")
+    return out
 
 
 def _catalog_split(lines: list[dict]) -> list[str]:

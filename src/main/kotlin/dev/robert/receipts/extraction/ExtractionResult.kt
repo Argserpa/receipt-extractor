@@ -1,6 +1,7 @@
 package dev.robert.receipts.extraction
 
 import dev.robert.receipts.domain.Receipt
+import dev.robert.receipts.policy.PolicyAssessment
 import dev.robert.receipts.validation.ValidationIssue
 
 /** What the API returns: the receipt, the checks it failed, and the numbers the evals need (model, latency, tokens). */
@@ -22,6 +23,8 @@ data class ExtractionResult(
     val llmCalls: Int = 1,
     /** How many times the model called each tool (mode "tools"). */
     val toolCalls: Map<String, Int> = emptyMap(),
+    /** Category, verdict and cited rules (day 11); null if the policy step is off or failed. */
+    val policy: PolicyAssessment? = null,
 )
 
 class ExtractionFailedException(message: String) : RuntimeException(message)

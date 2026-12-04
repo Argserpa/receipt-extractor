@@ -17,6 +17,10 @@ data class Prompt(
     val userForPhotos: String,
     /** Retry message (CorrectionLoop); [PREVIOUS_JSON] and [ISSUES] are replaced. Null if this version has none. */
     val correction: String? = null,
+    /** Policy step 1 (PolicyAssessor): classify the extracted receipt; [RECEIPT_JSON] is replaced. */
+    val category: String? = null,
+    /** Policy step 3: verdict from the receipt and the retrieved rules; [RECEIPT_JSON], [CATEGORY], [RULES]. */
+    val verdict: String? = null,
 ) {
     fun userText(photoCount: Int): String =
         if (photoCount == 1) user else userForPhotos.replace(PHOTO_COUNT, photoCount.toString())
@@ -29,7 +33,22 @@ data class Prompt(
             .replace(ISSUES, issues.joinToString("\n"))
     }
 
+    fun categoryText(receiptJson: String): String =
+        required(category, "category.md").replace(RECEIPT_JSON, receiptJson)
+
+    fun verdictText(receiptJson: String, category: String, rules: List<String>): String =
+        required(verdict, "verdict.md")
+            .replace(RECEIPT_JSON, receiptJson)
+            .replace(CATEGORY, category)
+            .replace(RULES, rules.joinToString("\n\n"))
+
+    private fun required(text: String?, file: String): String =
+        checkNotNull(text) { "Prompt $version has no $file" }
+
     companion object {
+        const val RECEIPT_JSON = "<receipt-json>"
+        const val CATEGORY = "<category>"
+        const val RULES = "<rules>"
         const val PHOTO_COUNT = "<count>"
         const val PREVIOUS_JSON = "<previous-json>"
         const val ISSUES = "<issues>"
@@ -60,6 +79,8 @@ class PromptLibrary(
             user = file(version, "user.md"),
             userForPhotos = file(version, "user-photos.md"),
             correction = optionalFile(version, "correction.md"),
+            category = optionalFile(version, "category.md"),
+            verdict = optionalFile(version, "verdict.md"),
         )
     }
 

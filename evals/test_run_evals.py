@@ -57,3 +57,22 @@ def test_tool_calls_and_catalog_split_only_when_tools_were_used():
     assert "LLM calls          2.00 (mean) · 3 (max)" in out
     assert "tool calls         1.50 per receipt (checkVatBreakdown 1.00, validateTaxId 0.50) · 1/2 receipts used tools" in out
     assert "perfect, in catalog  100.0 % of 1" in out
+
+
+def test_policy_block_scores_labelled_receipts_and_counts_ungrounded():
+    a, b = _line(), _line()
+    a |= {"policyFields": {"category": True, "policyVerdict": True, "policyRule": True},
+          "policy": {"category": "MEALS"}, "ungroundedCitations": 0, "policyCostUsd": 0.001}
+    b |= {"policyFields": {"category": True, "policyVerdict": False},
+          "policy": {"category": "OTHER"}, "ungroundedCitations": 2, "policyCostUsd": 0.003}
+    out = summary([a, b], Path("results/x.jsonl"))
+    assert "policy             accuracy over 2 labelled receipts" in out
+    assert f"{'policyVerdict':<18} {50.0:6.1f} %" in out
+    assert f"{'policyRule':<18} {100.0:6.1f} %  (of 1)" in out
+    assert "ungrounded cites   2 in 2 assessments" in out
+    assert "policy cost        $0.00200 per receipt (mean), on top of extraction" in out
+
+
+def test_no_policy_block_without_policy_labels():
+    out = summary([_line()], Path("results/x.jsonl"))
+    assert "ungrounded cites" not in out and "accuracy over" not in out

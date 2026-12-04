@@ -42,6 +42,11 @@ data class FutureIssueDate(val issueDate: LocalDate, val today: LocalDate) : Val
     override val message get() = "Issue date $issueDate is after today ($today)"
 }
 
+/** The policy verdict cites a rule that was not among the retrieved ones: the model made it up or remembered it. */
+data class UngroundedCitation(val ruleId: String) : ValidationIssue {
+    override val message get() = "Cited policy rule $ruleId was not among the retrieved rules"
+}
+
 /** The receipt field the issue is about. No `else`: a new issue type won't compile until it gets a field. */
 val ValidationIssue.field: String
     get() = when (this) {
@@ -50,4 +55,5 @@ val ValidationIssue.field: String
         is InvalidVatRate -> "vatLines"
         is InvalidTaxId -> "merchant.taxId"
         is FutureIssueDate -> "issueDate"
+        is UngroundedCitation -> "policy"
     }

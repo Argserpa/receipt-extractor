@@ -6,6 +6,7 @@ Usage:
 """
 
 import argparse
+import re
 import sys
 from datetime import date
 from decimal import Decimal
@@ -18,6 +19,8 @@ TOLERANCE = Decimal("0.02")
 # Per-line VAT tolerance is max(0.02, 0.05 % of the base): per-item VAT rounding drifts on big bases.
 VAT_RELATIVE_TOLERANCE = Decimal("0.0005")
 SPANISH_RATES = {Decimal(0), Decimal(4), Decimal(10), Decimal(21)}
+POLICY_FILE = Path(__file__).resolve().parent / "../src/main/resources/policy/expense-policy.md"
+EXPENSE_CATEGORIES = ("MEALS", "FUEL", "PARKING_TOLLS", "TRANSPORT", "ACCOMMODATION", "OFFICE_SUPPLIES", "HEALTH", "OTHER")
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 CENT = Decimal("0.01")
 
@@ -49,6 +52,17 @@ class Label(BaseModel):
     total: Decimal = Field(gt=0)
     vatLines: list[VatLine]
     paymentMethod: Literal["CARD", "CASH", "OTHER"] | None
+    # Day 11, optional so older labels stay valid. [] = no rule covers this expense.
+    category: Literal[EXPENSE_CATEGORIES] | None = None  # type: ignore[valid-type]
+    policyVerdict: Literal["APPROVED", "NEEDS_REVIEW", "REJECTED"] | None = None
+    policyRuleIds: list[str] | None = None
+
+
+def policy_rule_ids(policy_file: Path = POLICY_FILE) -> set[str]:
+    """The ids of the "## Rxx · Title" headings in the expense policy."""
+    if not policy_file.exists():
+        return set()
+    return set(re.findall(r"^## (R\d+) · ", policy_file.read_text(encoding="utf-8"), flags=re.MULTILINE))
 
 
 def load_label(path: Path) -> Label:
@@ -83,7 +97,19 @@ def check_label(label: Label, today: date) -> list[str]:
     if label.issueDate is not None and label.issueDate > today:
         problems.append(f"issueDate {label.issueDate} is after today ({today})")
 
+    problems += check_policy_fields(label)
     return problems
+
+
+def check_policy_fields(label: Label, known_rules: set[str] | None = None) -> list[str]:
+    """The three policy fields go together, and every cited rule must exist in the policy."""
+    policy = (label.category, label.policyVerdict, label.policyRuleIds)
+    if all(value is None for value in policy):
+        return []
+    if any(value is None for value in policy):
+        return ["category, policyVerdict and policyRuleIds go together: set all three or none"]
+    known = known_rules if known_rules is not None else policy_rule_ids()
+    return [f"policyRuleIds: {rule} is not a rule of the expense policy" for rule in label.policyRuleIds if rule not in known]
 
 
 def find_images(label_path: Path, images_dir: Path) -> list[Path]:

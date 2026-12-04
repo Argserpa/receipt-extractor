@@ -223,5 +223,6 @@ class ReceiptValidatorTest {
         assertEquals("vatLines", InvalidVatRate(one).field)
         assertEquals("merchant.taxId", InvalidTaxId("X").field)
         assertEquals("issueDate", FutureIssueDate(LocalDate.MIN, LocalDate.MIN).field)
+        assertEquals("policy", UngroundedCitation("R99").field)
     }
 }

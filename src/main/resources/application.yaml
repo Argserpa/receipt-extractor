@@ -55,6 +55,7 @@ receipts:
   mode: ${RECEIPTS_MODE:loop}   # día 9: loop = el código valida y reintenta; tools = el modelo usa herramientas, sin reintentos
   tools-prompt-version: ${RECEIPTS_TOOLS_PROMPT:v3-tools}
   policy:
+    assess: ${RECEIPTS_POLICY_ASSESS:true}   # día 11: categoría, veredicto y reglas citadas tras extraer (dos llamadas más, sin imagen)
     reindex-on-startup: ${RECEIPTS_POLICY_REINDEX:true}   # día 10: indexa policy/expense-policy.md al arrancar (necesita Ollama)
     # Prefijos de nomic-embed-text ("search_document: " / "search_query: "); vacíos con bge-m3
     document-prefix: "${RECEIPTS_EMBEDDING_DOC_PREFIX:}"

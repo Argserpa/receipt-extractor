@@ -190,3 +190,41 @@ def test_big_bases_allow_per_item_rounding_drift(tmp_path):
     problems = problems_for(tmp_path / "b", too_far)
     assert len(problems) == 1
     assert "vatLines[0]" in problems[0]
+
+
+# --- day 11: policy fields --------------------------------------------------------------------
+
+def _policy_label(**fields):
+    from validate_labels import Label
+    base = {"merchant": {"name": "Bar", "taxId": None}, "issueDate": "2026-11-29", "currency": "EUR",
+            "total": "10.00", "vatLines": [], "paymentMethod": None}
+    return Label.model_validate(base | fields)
+
+
+def test_policy_fields_are_optional():
+    from validate_labels import check_policy_fields
+    assert check_policy_fields(_policy_label()) == []
+
+
+def test_policy_fields_go_together():
+    from validate_labels import check_policy_fields
+    problems = check_policy_fields(_policy_label(category="MEALS"))
+    assert problems == ["category, policyVerdict and policyRuleIds go together: set all three or none"]
+
+
+def test_cited_rules_must_exist():
+    from validate_labels import check_policy_fields
+    label = _policy_label(category="MEALS", policyVerdict="NEEDS_REVIEW", policyRuleIds=["R03", "R99"])
+    assert check_policy_fields(label, known_rules={"R03", "R04"}) == ["policyRuleIds: R99 is not a rule of the expense policy"]
+
+
+def test_rules_are_read_from_the_policy():
+    from validate_labels import policy_rule_ids
+    assert policy_rule_ids() == {f"R{i:02d}" for i in range(1, 21)}
+
+
+def test_unknown_category_is_rejected():
+    import pytest
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        _policy_label(category="FOOD", policyVerdict="APPROVED", policyRuleIds=[])
