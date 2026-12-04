@@ -40,6 +40,23 @@ class PromptLibraryTest {
     }
 
     @Test
+    fun `the correction message carries the previous JSON and one issue per line`() {
+        val text = library("v3").active.correctionText(
+            previousJson = """{"total":25.00}""",
+            issues = listOf("- total: Total 25.00 does not match the VAT breakdown (21.78)", "- merchant.taxId: bad"),
+        )
+        assertTrue("""{"total":25.00}""" in text, text)
+        assertTrue("- total: Total 25.00 does not match the VAT breakdown (21.78)\n- merchant.taxId: bad" in text, text)
+        assertTrue('<' !in text, "placeholder left in: $text")
+    }
+
+    @Test
+    fun `a version without correction md cannot retry`() {
+        val v2 = library("v2").active
+        assertThrows<IllegalStateException> { v2.correctionText("{}", emptyList()) }
+    }
+
+    @Test
     fun `files are read once`() {
         val library = library()
         assertSame(library.load("v3"), library.load("v3"))

@@ -15,12 +15,24 @@ data class Prompt(
     val user: String,
     /** User message when one receipt arrives as several photos; [PHOTO_COUNT] is replaced by the count. */
     val userForPhotos: String,
+    /** Retry message (CorrectionLoop); [PREVIOUS_JSON] and [ISSUES] are replaced. Null if this version has none. */
+    val correction: String? = null,
 ) {
     fun userText(photoCount: Int): String =
         if (photoCount == 1) user else userForPhotos.replace(PHOTO_COUNT, photoCount.toString())
 
+    /** The retry message: the model's previous JSON, one issue per line, and the instruction to fix only those. */
+    fun correctionText(previousJson: String, issues: List<String>): String {
+        val template = checkNotNull(correction) { "Prompt $version has no correction.md, so it cannot retry" }
+        return template
+            .replace(PREVIOUS_JSON, previousJson)
+            .replace(ISSUES, issues.joinToString("\n"))
+    }
+
     companion object {
         const val PHOTO_COUNT = "<count>"
+        const val PREVIOUS_JSON = "<previous-json>"
+        const val ISSUES = "<issues>"
     }
 }
 
@@ -47,6 +59,7 @@ class PromptLibrary(
             system = file(version, "system.md"),
             user = file(version, "user.md"),
             userForPhotos = file(version, "user-photos.md"),
+            correction = optionalFile(version, "correction.md"),
         )
     }
 
@@ -60,6 +73,9 @@ class PromptLibrary(
         check(text.isNotEmpty()) { "Prompt file $location is empty" }
         return text
     }
+
+    private fun optionalFile(version: String, name: String): String? =
+        if (resourceLoader.getResource("classpath:prompts/$version/$name").exists()) file(version, name) else null
 
     private companion object {
         val VERSION_PATTERN = Regex("v[0-9]+[a-z0-9-]*")

@@ -1,11 +1,11 @@
 package dev.robert.receipts
 
+import dev.robert.receipts.extraction.CorrectionLoop
 import dev.robert.receipts.extraction.ExtractionResult
 import dev.robert.receipts.extraction.ReceiptExtractor
 import dev.robert.receipts.extraction.ReceiptImage
 import dev.robert.receipts.persistence.ExtractionRecord
 import dev.robert.receipts.persistence.ExtractionRepository
-import dev.robert.receipts.validation.ReceiptValidator
 import dev.robert.receipts.validation.ValidationIssue
 import org.springframework.stereotype.Service
 import tools.jackson.core.type.TypeReference
@@ -15,11 +15,11 @@ import java.time.Clock
 import java.time.Instant
 import java.util.HexFormat
 
-/** Extract, validate, save, return. The controller only checks the request. */
+/** Extract and validate (retrying with the issues as feedback), save, return. The controller only checks the request. */
 @Service
 class ReceiptService(
     private val extractor: ReceiptExtractor,
-    private val validator: ReceiptValidator,
+    private val correctionLoop: CorrectionLoop,
     private val repository: ExtractionRepository,
     private val jsonMapper: JsonMapper,
     private val clock: Clock,
@@ -27,8 +27,8 @@ class ReceiptService(
 
     /** One receipt, possibly in several photos (top to bottom). */
     fun process(images: List<ReceiptImage>): ExtractionResult {
-        val extracted = extractor.extract(images)
-        val result = extracted.copy(issues = validator.validate(extracted.receipt))
+        // The loop validates every attempt and returns the issues of the one it keeps.
+        val result = correctionLoop.extract { feedback -> extractor.extract(images, feedback) }
 
         val saved = repository.save(
             ExtractionRecord(
@@ -43,6 +43,7 @@ class ReceiptService(
                 latencyMs = result.latencyMs,
                 inputTokens = result.inputTokens,
                 outputTokens = result.outputTokens,
+                attempts = result.attempts,
             ),
         )
         return result.copy(extractionId = saved.id)

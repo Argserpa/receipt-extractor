@@ -57,6 +57,7 @@ def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None, 
         "inputTokens": response.get("inputTokens"),
         "outputTokens": response.get("outputTokens"),
         "issueCount": len(response.get("issues") or []) if line["ok"] else None,
+        "attempts": response.get("attempts"),
         "costUsd": _as_float(cost_usd(response.get("model"), response.get("inputTokens"), response.get("outputTokens"))),
         "fields": {r.field: r.correct for r in results},
         "expected": expected,
@@ -100,6 +101,12 @@ def summary(lines: list[dict], output: Path) -> str:
     ]
     out += [f"{field:<18} {accuracy.get(field, 0.0) * 100:6.1f} %" for field in FIELDS]
     out += ["", f"{'perfect receipts':<18} {perfect_rate(results) * 100:6.1f} %"]
+    # Valid = the validator found nothing (the arithmetic adds up), which is not the same as matching the label.
+    valid = sum(1 for line in answered if line.get("issueCount") == 0)
+    out.append(f"{'valid receipts':<18} {valid / len(lines) * 100 if lines else 0.0:6.1f} %")
+    attempts = [line["attempts"] for line in answered if line.get("attempts") is not None]
+    if attempts:
+        out.append(f"{'attempts':<18} {statistics.mean(attempts):.2f} (mean) · {max(attempts)} (max)")
 
     latencies = [line["latencyMs"] for line in answered if line["latencyMs"] is not None]
     if len(latencies) >= 2:

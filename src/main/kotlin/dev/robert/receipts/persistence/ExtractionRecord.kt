@@ -19,6 +19,7 @@ data class ExtractionRecord(
     val latencyMs: Long,
     val inputTokens: Int?,
     val outputTokens: Int?,
+    val attempts: Int = 1,
 )
 
 interface ExtractionRepository : CrudRepository<ExtractionRecord, Long>
