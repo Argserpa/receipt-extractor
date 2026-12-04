@@ -7,5 +7,11 @@
   "currency": "EUR",
   "total": 31.66,
   "vatLines": [],
-  "paymentMethod": "OTHER"
+  "paymentMethod": "OTHER",
+  "category": "MEALS",
+  "policyVerdict": "NEEDS_REVIEW",
+  "policyRuleIds": [
+    "R03",
+    "R04"
+  ]
 }

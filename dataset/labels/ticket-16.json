@@ -13,5 +13,8 @@
       "vatAmount": 39.3967
     }
   ],
-  "paymentMethod": "OTHER"
+  "paymentMethod": "OTHER",
+  "category": "OTHER",
+  "policyVerdict": "NEEDS_REVIEW",
+  "policyRuleIds": []
 }

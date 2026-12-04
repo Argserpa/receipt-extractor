@@ -7,5 +7,10 @@
   "currency": "EUR",
   "total": 13.49,
   "vatLines": [],
-  "paymentMethod": null
+  "paymentMethod": null,
+  "category": "OFFICE_SUPPLIES",
+  "policyVerdict": "REJECTED",
+  "policyRuleIds": [
+    "R17"
+  ]
 }

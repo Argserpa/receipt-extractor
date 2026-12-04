@@ -7,5 +7,8 @@
   "currency": "EUR",
   "total": 142.59,
   "vatLines": [],
-  "paymentMethod": "CARD"
+  "paymentMethod": "CARD",
+  "category": "OTHER",
+  "policyVerdict": "NEEDS_REVIEW",
+  "policyRuleIds": []
 }

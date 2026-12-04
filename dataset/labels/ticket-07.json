@@ -13,5 +13,10 @@
       "vatAmount": 1.05
     }
   ],
-  "paymentMethod": null
+  "paymentMethod": null,
+  "category": "OFFICE_SUPPLIES",
+  "policyVerdict": "REJECTED",
+  "policyRuleIds": [
+    "R17"
+  ]
 }

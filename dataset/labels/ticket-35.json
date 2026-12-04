@@ -7,5 +7,10 @@
   "currency": "EUR",
   "total": 77.23,
   "vatLines": [],
-  "paymentMethod": "OTHER"
+  "paymentMethod": "OTHER",
+  "category": "ACCOMMODATION",
+  "policyVerdict": "APPROVED",
+  "policyRuleIds": [
+    "R15"
+  ]
 }

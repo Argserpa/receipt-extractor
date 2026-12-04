@@ -13,5 +13,10 @@
       "vatAmount": 5.0
     }
   ],
-  "paymentMethod": "CARD"
+  "paymentMethod": "CARD",
+  "category": "OFFICE_SUPPLIES",
+  "policyVerdict": "APPROVED",
+  "policyRuleIds": [
+    "R16"
+  ]
 }

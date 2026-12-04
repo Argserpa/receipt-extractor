@@ -16,6 +16,16 @@ Labelling rules (keep them consistent, the evals depend on it):
 - Receipts with `total` 0 are left out of the dataset (kept in `excluded/`, not committed).
 - **Label what is printed, not what it should say.** If the receipt adds up wrong, that is information too.
 
+### Policy fields (day 11)
+
+`category`, `policyVerdict` and `policyRuleIds` say what the expense policy (`src/main/resources/policy/expense-policy.md`) decides, judged only from what the receipt shows:
+
+- Assume the expense is submitted on the receipt's date by an employee of the Madrid office: the 30-day deadline of R01 is not applied (otherwise almost every label would be NEEDS_REVIEW and labels would change with time).
+- No rule covers the expense (supermarket, cinema, bank, telecom bill, personal care): `OTHER`, `NEEDS_REVIEW`, `[]`. With `[]` the cited rule is not scored.
+- The verdict depends on something the receipt does not show (attendees, business trip, nights): `NEEDS_REVIEW`, citing the rule that needs it. Meals: R03 and R04.
+- Software, subscriptions and games are `OFFICE_SUPPLIES`, `REJECTED` by R17. IKEA is `OFFICE_SUPPLIES`: R16 up to 50 EUR, review above, R02 above 400 EUR.
+- Accommodation up to 120 EUR is `APPROVED` by R15; above, `NEEDS_REVIEW` (the number of nights is unknown).
+
 ## Known failures of `validate_labels.py`
 
 These labels are correct (they match what is printed) but break a validation rule. Don't "fix" them.

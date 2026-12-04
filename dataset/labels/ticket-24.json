@@ -7,5 +7,10 @@
   "currency": "EUR",
   "total": 11.08,
   "vatLines": [],
-  "paymentMethod": null
+  "paymentMethod": null,
+  "category": "PARKING_TOLLS",
+  "policyVerdict": "NEEDS_REVIEW",
+  "policyRuleIds": [
+    "R10"
+  ]
 }

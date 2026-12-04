@@ -13,5 +13,11 @@
       "vatAmount": 4.57
     }
   ],
-  "paymentMethod": null
+  "paymentMethod": null,
+  "category": "MEALS",
+  "policyVerdict": "NEEDS_REVIEW",
+  "policyRuleIds": [
+    "R03",
+    "R04"
+  ]
 }

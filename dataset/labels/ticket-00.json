@@ -18,5 +18,8 @@
       "vatAmount": 7.09
     }
   ],
-  "paymentMethod": "CASH"
+  "paymentMethod": "CASH",
+  "category": "OTHER",
+  "policyVerdict": "NEEDS_REVIEW",
+  "policyRuleIds": []
 }

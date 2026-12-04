@@ -13,5 +13,10 @@
       "vatAmount": 22.29
     }
   ],
-  "paymentMethod": null
+  "paymentMethod": null,
+  "category": "ACCOMMODATION",
+  "policyVerdict": "NEEDS_REVIEW",
+  "policyRuleIds": [
+    "R15"
+  ]
 }
