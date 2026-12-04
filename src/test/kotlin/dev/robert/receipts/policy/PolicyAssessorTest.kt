@@ -65,4 +65,11 @@ class PolicyAssessorTest {
         val text = PromptLibrary(DefaultResourceLoader(), "v3").active.categoryText("{}")
         ExpenseCategory.entries.forEach { assertTrue("- ${it.name}:" in text, "missing ${it.name}") }
     }
+
+    @Test
+    fun `the verdict schema makes every field required`() {
+        val schema = org.springframework.ai.converter.BeanOutputConverter(PolicyAssessor.VerdictAnswer::class.java).jsonSchema
+        val required = Regex(""""required"\s*:\s*\[([^]]*)]""").find(schema)?.groupValues?.get(1).orEmpty()
+        listOf("verdict", "citedRuleIds", "reason").forEach { assertTrue("\"$it\"" in required, schema) }
+    }
 }

@@ -144,7 +144,7 @@ def compare_policy(expected: dict, actual_policy: dict | None) -> list[FieldResu
 
     Labels without policy fields give []. A label with policyRuleIds [] (no rule covers the expense) has
     no policyRule result: there is nothing to cite, and citing a general rule there is not an error.
-    actual_policy=None (no assessment) makes every field that counts wrong.
+    actual_policy=None makes every field that counts wrong; run_evals.py only calls it for assessed receipts.
     """
     if expected.get("category") is None:
         return []

@@ -1,10 +1,13 @@
 package dev.robert.receipts.policy
 
+import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonPropertyOrder
 import dev.robert.receipts.domain.Receipt
 import dev.robert.receipts.extraction.PromptLibrary
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.chat.client.ResponseEntity
 import org.springframework.ai.chat.model.ChatResponse
+import org.springframework.ai.converter.BeanOutputConverter
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 
@@ -29,9 +32,16 @@ class PolicyAssessor(
     private val prompt = prompts.active
     private val chatClient = chatClientBuilder.build()
 
-    private data class CategoryAnswer(val category: ExpenseCategory)
+    // required = true puts the field in the JSON schema's "required" list: Kotlin's non-null alone does not,
+    // and Haiku then sometimes left "verdict" out.
+    internal data class CategoryAnswer(@field:JsonProperty(required = true) val category: ExpenseCategory)
 
-    private data class VerdictAnswer(val verdict: PolicyVerdict, val citedRuleIds: List<String>, val reason: String)
+    @JsonPropertyOrder("verdict", "citedRuleIds", "reason")
+    internal data class VerdictAnswer(
+        @field:JsonProperty(required = true) val verdict: PolicyVerdict,
+        @field:JsonProperty(required = true) val citedRuleIds: List<String>,
+        @field:JsonProperty(required = true) val reason: String,
+    )
 
     fun assess(receipt: Receipt): PolicyAssessment {
         val receiptJson = jsonMapper.writeValueAsString(receipt)
@@ -61,9 +71,20 @@ class PolicyAssessor(
         )
     }
 
-    private fun <T : Any> ask(text: String, type: Class<T>): ResponseEntity<ChatResponse, T> =
+    /**
+     * Like responseEntity(type), but a reply that does not convert fails with the reply in the message,
+     * so the log shows what the model said instead of only a Jackson error.
+     */
+    private fun <T : Any> ask(text: String, type: Class<T>): ResponseEntity<ChatResponse, T> {
+        val converter = BeanOutputConverter(type)
         // No user params: the JSON's curly braces go as they are, not as template variables.
-        chatClient.prompt().user(text).call().responseEntity(type)
+        val response = chatClient.prompt().user("$text\n\n${converter.format}").call().chatResponse()
+        val reply = response?.result?.output?.text.orEmpty()
+        val entity = runCatching { converter.convert(reply) }.getOrElse {
+            throw IllegalStateException("Could not read a ${type.simpleName} from the model's reply: ${reply.take(1000)}", it)
+        }
+        return ResponseEntity(response, entity)
+    }
 
     companion object {
         const val TOP_K = 5

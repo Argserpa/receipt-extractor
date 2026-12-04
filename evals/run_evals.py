@@ -71,7 +71,8 @@ def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None, 
         "costUsd": _as_float(cost_usd(response.get("model"), response.get("inputTokens"), response.get("outputTokens"))),
         "fields": {r.field: r.correct for r in results},
         "policy": policy,
-        "policyFields": {r.field: r.correct for r in compare_policy(expected, policy if line["ok"] else None)},
+        # Scored only when the service assessed it: with receipts.policy.assess off there is nothing to score.
+        "policyFields": {r.field: r.correct for r in compare_policy(expected, policy)} if policy else {},
         "policyCostUsd": _as_float(cost_usd(response.get("model"), (policy or {}).get("inputTokens"),
                                             (policy or {}).get("outputTokens"))) if policy else None,
         "expected": expected,
@@ -100,6 +101,12 @@ def in_catalog(expected: dict, catalog: tuple[set[str], set[str]] = _CATALOG) ->
     merchant = expected.get("merchant") or {}
     tax_id = (merchant.get("taxId") or "").upper().replace(" ", "").replace("-", "")
     return tax_id in tax_ids or (merchant.get("name") or "").lower() in names
+
+
+def output_path(results_dir: Path, now: datetime, tag: str | None) -> Path:
+    """results/<timestamp>[-<tag>].jsonl. The tag keeps runs started in the same second apart."""
+    safe_tag = re.sub(r"[^A-Za-z0-9._-]+", "-", tag).strip("-") if tag else ""
+    return results_dir / (f"{now:%Y-%m-%dT%H-%M-%S}" + (f"-{safe_tag}" if safe_tag else "") + ".jsonl")
 
 
 def select_split(label_paths: list[Path], splits_file: Path, split: str) -> list[Path]:
@@ -193,6 +200,7 @@ def _policy_block(lines: list[dict]) -> list[str]:
             out.append(f"{field:<18} {accuracy[field] * 100:6.1f} %" + (f"  (of {n})" if n != len(scored) else ""))
     assessed = [line for line in lines if line.get("policy")]
     ungrounded = sum(line.get("ungroundedCitations") or 0 for line in lines)
+    out.append(f"{'assessed':<18} {len(assessed)} of {len(lines)} receipts")
     out.append(f"{'ungrounded cites':<18} {ungrounded} in {len(assessed)} assessments")
     costs = [line["policyCostUsd"] for line in assessed if line.get("policyCostUsd") is not None]
     if costs:
@@ -236,11 +244,11 @@ def main() -> int:
 
     results_dir = HERE / "results"
     results_dir.mkdir(exist_ok=True)
-    output = results_dir / f"{datetime.now():%Y-%m-%dT%H-%M-%S}.jsonl"
+    output = output_path(results_dir, datetime.now(), args.tag)
 
     lines = []
     try:
-        with output.open("w", encoding="utf-8") as f:
+        with output.open("x", encoding="utf-8") as f:  # "x": two runs never write into the same file
             for i, path in enumerate(label_paths, 1):
                 line = evaluate_one(path, args.images, args.url, args.tag, args.split)
                 f.write(json.dumps(line, ensure_ascii=False) + "\n")

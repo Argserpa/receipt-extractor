@@ -10,7 +10,7 @@ The policy rules that may apply:
 
 <rules>
 
-Answer with:
+Answer with a JSON object with exactly these three keys, verdict first:
 - verdict: APPROVED if the rules allow it as it is; REJECTED if a rule excludes it; NEEDS_REVIEW if the answer depends on something the receipt does not show (who attended a meal, whether it was a business trip, how many nights a stay lasted) or if no rule covers it.
 - citedRuleIds: the ids of the rules your verdict is based on, only from the list above (for example R03). An empty list if none applies.
 - reason: one or two sentences in English.

@@ -76,3 +76,11 @@ def test_policy_block_scores_labelled_receipts_and_counts_ungrounded():
 def test_no_policy_block_without_policy_labels():
     out = summary([_line()], Path("results/x.jsonl"))
     assert "ungrounded cites" not in out and "accuracy over" not in out
+
+
+def test_output_path_carries_the_tag():
+    from datetime import datetime
+    from run_evals import output_path
+    now = datetime(2026, 12, 4, 23, 30, 0)
+    assert output_path(Path("r"), now, "haiku r0/x").name == "2026-12-04T23-30-00-haiku-r0-x.jsonl"
+    assert output_path(Path("r"), now, None).name == "2026-12-04T23-30-00.jsonl"
