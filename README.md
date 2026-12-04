@@ -59,6 +59,8 @@ Every file in one call is treated as part of one receipt, so send different rece
 
 Switch prompt with `RECEIPTS_PROMPT` (default `v3`; versions live in `src/main/resources/prompts/`, history in its `CHANGELOG.md`).
 
+Other switches: `RECEIPTS_MAX_RETRIES` (correction retries, default 2, `0` turns the loop off), `RECEIPTS_MODE` (`loop` or `tools`), `RECEIPTS_POLICY_ASSESS` (policy verdict after extraction, default `true`).
+
 Switch model with `RECEIPTS_MODEL` (e.g. `RECEIPTS_MODEL=claude-sonnet-5-5` with the `anthropic` profile; the default there is `claude-haiku-5-5`).
 
 ## API
@@ -124,6 +126,46 @@ The expense policy (`src/main/resources/policy/expense-policy.md`, 20 rules) is 
 | **bge-m3** (multilingual) | **61.1 %** | **94.4 %** | **0.76** | **92.9 %** | 100 % |
 
 Switching to multilingual embeddings raised hit@3 on Spanish queries from 50 % to 93 %. nomic-embed-text is trained mostly on English: its prefixes make English queries perfect (hit@1 100 %) and Spanish ones worse. The remaining misses with bge-m3 rank the right rule second or third behind a neighbour (parking vs. parking fine, office supplies vs. computers).
+
+### Self-correction loop
+
+When the validator finds issues, the model gets the photos again with its previous JSON and the issue list, up to two retries (`receipts.max-retries`). *Valid* = the validator finds nothing (VAT adds up, tax id check digit, date); *perfect* = all six fields match the label. Prompt `v3`, 36 receipts, 2026-12-04.
+
+| Model | Retries | Valid receipts | Perfect receipts | Mean attempts | p50 / p95 | Cost per receipt |
+| --- | --- | --- | --- | --- | --- | --- |
+| qwen3.6-35b (local) | 0 | 72.2 % | 61.1 % | 1.00 | 7.9 s / 16.7 s | $0 |
+| qwen3.6-35b (local) | 2 | 77.8 % | 69.4 % | 1.50 | 12.6 s / 31.9 s | $0 |
+| Claude Haiku 5.5 | 0 | 86.1 % | 69.4 % | 1.00 | 2.2 s / 4.4 s | $0.00095 |
+| Claude Haiku 5.5 | 2 | 86.1 % | 72.2 % | 1.28 | 2.2 s / 9.9 s | $0.00123 |
+
+Retries help the local model a little and Haiku not at all. qwen fixed three fields: two tax ids printed vertically on telecom bills and one VAT line. Its other two "fixes" happened on receipts that were never retried: the local model is not fully deterministic, even at temperature 0. Haiku retried only five receipts, and all five are ones no retry can fix: their labels break a validation rule too (Belgian VAT, a tourist tax outside the breakdown) or Glovo prints VAT only for its fee. The price is latency: p95 doubles for both, because a bad receipt takes three calls.
+
+*Valid* is not *correct*. After its retry, ticket 13 is valid, with the right tax id, but its payment method is still wrong: no check covers that field, so the validator can't see it. No retry changed a right number to make the sum add up (no field was broken by a retry in either model).
+
+### Fixed loop vs. tool calling
+
+Mode `tools` (`receipts.mode`, prompt `v3-tools`) gives the model `validateTaxId`, `checkVatBreakdown` and `findMerchant` in a single request, and the code validates once, only to measure. `findMerchant` looks up a catalog of 15 suppliers, 8 of them in the dataset.
+
+| Model | Mode | Valid | Perfect | Mean LLM calls | Tool calls per receipt | p50 / p95 | Cost per receipt |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude Haiku 5.5 | loop (2 retries) | 86.1 % | 72.2 % | 1.28 | 0 | 2.2 s / 9.9 s | $0.00123 |
+| Claude Haiku 5.5 | tools | 88.9 % | 61.1 % | 1.83 | 1.47 | 4.0 s / 7.3 s | $0.00195 |
+| qwen3.6-35b (local) | tools | 75.0 % | 58.3 % | 1.00 | 0 | 8.0 s / 16.8 s | $0 |
+
+Haiku calls the tools as a routine, not when a receipt is hard: both checks, once each and in parallel, on 23 of 36 receipts, and none only where there is no tax id or VAT breakdown to check. It never called `findMerchant`, so the catalog leaked nothing (perfect: 59 % with a catalogued merchant, 64 % without). The four receipts still invalid after the tools are the same ones retries can't fix. The drop in perfect receipts is within Haiku's run-to-run noise: three runs of the same configuration gave 64 %, 69 % and 75 %. The local model received the tool definitions and never called one.
+
+For checks that must always run, the fixed loop is the better design: the code runs them for free and calls the model again only for the 14 % of receipts with issues, while tools cost a second model round on almost every receipt (+58 % cost, p50 from 2.2 s to 4.0 s) for no gain in accuracy. Tools pay off when a check is optional or expensive and the model can judge when it is needed, like a supplier lookup, but here the model never judged it was.
+
+### Policy assessment
+
+After extraction the service classifies the expense (one call, no image), retrieves the 5 closest rules of that category plus the general ones, and asks for a verdict that cites only those rule ids. A cited id that was not retrieved is reported as an `UngroundedCitation` issue. The labels' assumptions are in [dataset/README.md](dataset/README.md); the cited rule is scored on the 21 receipts whose label expects one.
+
+| Model | Category | Verdict | Rule cited | Ungrounded citations | Extra cost per receipt |
+| --- | --- | --- | --- | --- | --- |
+| qwen3.6-35b (local) | 97.2 % | 80.6 % | 90.5 % | 0 | $0 |
+| Claude Haiku 5.5 | 91.7 % | 50.0 % | 76.2 % | 0 | $0.00051 |
+
+Neither model cited a rule it wasn't given. Haiku's verdict errors have one main cause: 13 of its 18 misses are expenses that no rule covers (groceries, phone bills, cinema), and Haiku approves or rejects them by citing R01, the rule about what a receipt must show, instead of sending them to review as the prompt asks. Asking for the verdict first in the JSON mattered: with the keys in alphabetical order, qwen got 38.9 % of verdicts right and Haiku sometimes left the verdict out.
 
 ## Roadmap
 
