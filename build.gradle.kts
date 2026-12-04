@@ -38,7 +38,9 @@ dependencies {
     // Proveedores del modelo: se elige uno con spring.ai.model.chat (openai/llama local por defecto, anthropic con el perfil "anthropic")
     implementation("org.springframework.ai:spring-ai-starter-model-anthropic") // perfil "anthropic"
     implementation("org.springframework.ai:spring-ai-starter-model-openai") // llama-server local (API compatible con OpenAI), por defecto
-    // implementation("org.springframework.ai:spring-ai-starter-model-ollama")
+    // Embeddings de la política de gastos (día 10): Ollama local y pgvector en el mismo Postgres
+    implementation("org.springframework.ai:spring-ai-starter-model-ollama")
+    implementation("org.springframework.ai:spring-ai-starter-vector-store-pgvector")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jdbc-test")

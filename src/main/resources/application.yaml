@@ -10,14 +10,25 @@ spring:
   ai:
     model:
       chat: openai            # el perfil "anthropic" lo cambia a anthropic
-      # Solo usamos chat: apaga el resto de modelos del starter de OpenAI (si no, piden API key al arrancar)
-      embedding: none
+      # Chat con el proveedor de arriba y embeddings con Ollama; el resto apagado (si no, piden API key al arrancar)
+      embedding: ollama       # día 10: embeddings de la política con Ollama (bge-m3, multilingüe)
       image: none
       audio:
         speech: none
         transcription: none
       moderation: none
       decision: none
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      embedding:
+        options:
+          model: ${RECEIPTS_EMBEDDING_MODEL:bge-m3}   # día 10: hit@3 94 % frente al 61 % de nomic-embed-text (consultas en español)
+    vectorstore:
+      pgvector:
+        initialize-schema: true      # crea la extensión y la tabla vector_store si no existen
+        dimensions: ${RECEIPTS_EMBEDDING_DIMENSIONS:1024}   # bge-m3: 1024; nomic-embed-text: 768 (borra vector_store al cambiar)
+        distance-type: COSINE_DISTANCE
+        index-type: HNSW
     openai:
       base-url: ${LLAMA_BASE_URL:http://localhost:8080/v1}   # en casa: LLAMA_BASE_URL=http://<LAN_IP>:8080/v1
       api-key: ${LLAMA_API_KEY:}   # obligatoria: ApiKeyCheck para el arranque si falta
@@ -43,6 +54,11 @@ receipts:
   max-retries: ${RECEIPTS_MAX_RETRIES:2}   # día 8: reintentos con los avisos del validador como feedback; 0 = sin corrección
   mode: ${RECEIPTS_MODE:loop}   # día 9: loop = el código valida y reintenta; tools = el modelo usa herramientas, sin reintentos
   tools-prompt-version: ${RECEIPTS_TOOLS_PROMPT:v3-tools}
+  policy:
+    reindex-on-startup: ${RECEIPTS_POLICY_REINDEX:true}   # día 10: indexa policy/expense-policy.md al arrancar (necesita Ollama)
+    # Prefijos de nomic-embed-text ("search_document: " / "search_query: "); vacíos con bge-m3
+    document-prefix: "${RECEIPTS_EMBEDDING_DOC_PREFIX:}"
+    query-prefix: "${RECEIPTS_EMBEDDING_QUERY_PREFIX:}"
 
 management:
   endpoints:

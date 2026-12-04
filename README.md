@@ -23,6 +23,13 @@ export LLAMA_API_KEY=<LLAMA_API_KEY from ~/projects/LLMs/Llama/.env>
 ./gradlew bootRun
 ```
 
+The expense policy is embedded with Ollama (indexed at startup, so Ollama must be running):
+
+```bash
+docker run -d --name ollama -p 127.0.0.1:11434:11434 -v ollama:/root/.ollama ollama/ollama
+docker exec ollama ollama pull bge-m3
+```
+
 With Anthropic:
 
 ```bash
@@ -105,6 +112,18 @@ The baseline error analysis ([docs/error-analysis.md](docs/error-analysis.md), 2
 The two fields broken on dev are labels that use the legal name ("Anthropic, PBC") where `v3` correctly returns the brand; the labels are under review.
 
 Run it: `cd evals && uv run run_evals.py --tag <name>` with the service running. Cost uses `evals/pricing.py` (Anthropic list prices, 2026-12-01); images are most of the ~3,900 input tokens per receipt, so a lower image resolution is the obvious next lever for cost.
+
+### Policy retrieval
+
+The expense policy (`src/main/resources/policy/expense-policy.md`, 20 rules) is split into one document per rule, embedded with Ollama and stored in pgvector (`GET /api/policy/search?q=...&k=3`). 18 test queries, 14 in Spanish and 4 in English, against a policy written in English (`evals/eval_retrieval.py`):
+
+| Embeddings | hit@1 | hit@3 | MRR | hit@3, Spanish | hit@3, English |
+| --- | --- | --- | --- | --- | --- |
+| nomic-embed-text | 33.3 % | 61.1 % | 0.45 | 50.0 % | 100 % |
+| nomic-embed-text + `search_document:` / `search_query:` prefixes | 44.4 % | 50.0 % | 0.47 | 35.7 % | 100 % |
+| **bge-m3** (multilingual) | **61.1 %** | **94.4 %** | **0.76** | **92.9 %** | 100 % |
+
+Switching to multilingual embeddings raised hit@3 on Spanish queries from 50 % to 93 %. nomic-embed-text is trained mostly on English: its prefixes make English queries perfect (hit@1 100 %) and Spanish ones worse. The remaining misses with bge-m3 rank the right rule second or third behind a neighbour (parking vs. parking fine, office supplies vs. computers).
 
 ## Roadmap
 

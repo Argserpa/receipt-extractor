@@ -13,7 +13,8 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 // The whole context starts, LLM client included; it doesn't call the model until asked, so a fake key is enough.
-@SpringBootTest(properties = ["spring.ai.openai.api-key=test-key"])
+// No Ollama in the tests: the policy is not indexed at startup.
+@SpringBootTest(properties = ["spring.ai.openai.api-key=test-key", "receipts.policy.reindex-on-startup=false"])
 @Import(TestcontainersConfiguration::class)
 class ExtractionRepositoryTest(@param:Autowired private val repository: ExtractionRepository) {
 

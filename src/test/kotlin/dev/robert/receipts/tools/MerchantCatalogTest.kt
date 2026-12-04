@@ -9,7 +9,8 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 
 /** Against the real `merchants` table that V3__merchants.sql fills. */
-@SpringBootTest(properties = ["spring.ai.openai.api-key=test-key"])
+// No Ollama in the tests: the policy is not indexed at startup.
+@SpringBootTest(properties = ["spring.ai.openai.api-key=test-key", "receipts.policy.reindex-on-startup=false"])
 @Import(TestcontainersConfiguration::class)
 class MerchantCatalogTest(@param:Autowired private val catalog: MerchantCatalog) {
 

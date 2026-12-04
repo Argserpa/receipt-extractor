@@ -1,0 +1,20 @@
+[
+  {"query": "comida con cliente", "expected": ["R03"]},
+  {"query": "client dinner with two people from a partner company", "expected": ["R03"]},
+  {"query": "cena en un viaje a Barcelona", "expected": ["R04"]},
+  {"query": "can I expense a beer with lunch", "expected": ["R06"]},
+  {"query": "propina en el restaurante", "expected": ["R07"]},
+  {"query": "repostar gasolina en Repsol", "expected": ["R08", "R09"]},
+  {"query": "kilometraje con mi coche", "expected": ["R09"]},
+  {"query": "aparcamiento durante una visita a un cliente", "expected": ["R10"]},
+  {"query": "peaje de autopista", "expected": ["R11"]},
+  {"query": "Cabify de vuelta a casa a medianoche", "expected": ["R12"]},
+  {"query": "hotel night in Barcelona", "expected": ["R15"]},
+  {"query": "pilas y un cable en una ferretería", "expected": ["R16"]},
+  {"query": "comprar un portátil nuevo", "expected": ["R17"]},
+  {"query": "medicinas en la farmacia durante un viaje", "expected": ["R18"]},
+  {"query": "multa de aparcamiento", "expected": ["R19"]},
+  {"query": "he perdido el ticket", "expected": ["R20"]},
+  {"query": "a 520 EUR purchase with only a simplified receipt", "expected": ["R02"]},
+  {"query": "ticket de hace dos meses", "expected": ["R01"]}
+]
