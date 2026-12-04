@@ -83,15 +83,26 @@ Switch model with `RECEIPTS_MODEL` (e.g. `RECEIPTS_MODEL=claude-sonnet-5-5` with
 
 ## Results
 
-Baseline, prompt `v2`, 36 hand-labelled receipts (2026-11-30). Field accuracy over all receipts; a receipt is *perfect* when all six fields are right.
+36 hand-labelled receipts, prompt `v3`, 2026-12-04. Field accuracy over all receipts; a receipt is *perfect* when all six fields are right.
 
 | Model | Perfect receipts | Name | Tax ID | Date | Total | VAT lines | Payment | p50 / p95 | Cost per receipt |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| qwen3.6-35b (local) | 50.0 % | 55.6 % | 86.1 % | 91.7 % | 100 % | 88.9 % | 77.8 % | 7.9 s / 17.0 s | $0 |
-| Claude Haiku 5.5 | pending | | | | | | | | |
-| Claude Sonnet 5.5 | pending | | | | | | | | |
+| qwen3.6-35b (local) | 66.7 % | 94.4 % | 86.1 % | 100 % | 100 % | 88.9 % | 83.3 % | 8.1 s / 16.7 s | $0 |
+| Claude Haiku 5.5 | 63.9 % | 88.9 % | 97.2 % | 100 % | 100 % | 94.4 % | 83.3 % | 2.2 s / 3.6 s | $0.00094 |
+| Claude Sonnet 5.5 | 75.0 % | 88.9 % | 94.4 % | 100 % | 100 % | 94.4 % | 97.2 % | 2.1 s / 4.9 s | $0.0171 |
 
-The local model reads amounts well (total 100 %) but picks the wrong text for the merchant name: legal name, branch or product instead of the brand (16 of 36 field errors). Five more errors come from a single unreadable, vertically printed tax ID on one telecom bill template, which no prompt can fix but the check-digit validator catches. Details in [docs/error-analysis.md](docs/error-analysis.md).
+The local row joins two runs, dev and test split. With one receipt worth 2.8 points, qwen and Haiku are a tie; they fail on different fields. qwen gets the brand name right more often. Haiku reads the vertically printed tax ID on the telecom bills (tickets 13–17) that qwen cannot. Sonnet's lead over Haiku is almost entirely paymentMethod on those same five bills, so it is one template rather than a broad gain, at 18× Haiku's price. Haiku is the best quality per euro when latency matters; the local model is the choice when cost must be zero.
+
+### Prompt v2 → v3 (local model)
+
+The baseline error analysis ([docs/error-analysis.md](docs/error-analysis.md), 2026-11-30) found the merchant name was the main failure: legal name, branch or product instead of the brand. Prompt `v3` adds a brand rule ([prompts/CHANGELOG.md](src/main/resources/prompts/CHANGELOG.md)). At temperature 0 the local model is deterministic (two `v2` runs, identical receipt by receipt), so the difference below is the prompt alone.
+
+| Split | `v2` perfect | `v3` perfect | Fields fixed / broken |
+| --- | --- | --- | --- |
+| dev (24) | 50.0 % | 62.5 % | 11 / 2 |
+| test (12) | 58.3 % | 75.0 % | 6 / 0 |
+
+The two fields broken on dev are labels that use the legal name ("Anthropic, PBC") where `v3` correctly returns the brand; the labels are under review.
 
 Run it: `cd evals && uv run run_evals.py --tag <name>` with the service running. Cost uses `evals/pricing.py` (Anthropic list prices, 2026-12-01); images are most of the ~3,900 input tokens per receipt, so a lower image resolution is the obvious next lever for cost.
 
