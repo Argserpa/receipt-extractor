@@ -29,3 +29,31 @@ def test_runs_without_attempts_do_not_print_the_line():
     lines = [_line(attempts=None)]
     lines[0]["attempts"] = None
     assert "attempts" not in summary(lines, Path("results/x.jsonl"))
+
+
+def test_catalog_is_read_from_the_migration():
+    from run_evals import load_catalog
+    tax_ids, names = load_catalog()
+    assert "A28812618" in tax_ids and "ikea" in names
+    assert len(tax_ids) == 15
+
+
+def test_in_catalog_by_tax_id_or_name():
+    from run_evals import in_catalog
+    catalog = ({"A28812618"}, {"ikea"})
+    assert in_catalog({"merchant": {"name": "x", "taxId": "a-28812618"}}, catalog)
+    assert in_catalog({"merchant": {"name": "IKEA", "taxId": None}}, catalog)
+    assert not in_catalog({"merchant": {"name": "Bar", "taxId": None}}, catalog)
+
+
+def test_tool_calls_and_catalog_split_only_when_tools_were_used():
+    plain = summary([_line()], Path("results/x.jsonl"))
+    assert "tool calls" not in plain
+
+    a, b = _line(), _line(ok=True)
+    a |= {"toolCalls": {"validateTaxId": 1, "checkVatBreakdown": 2}, "llmCalls": 3, "inCatalog": True}
+    b |= {"toolCalls": {}, "llmCalls": 1, "inCatalog": False}
+    out = summary([a, b], Path("results/x.jsonl"))
+    assert "LLM calls          2.00 (mean) · 3 (max)" in out
+    assert "tool calls         1.50 per receipt (checkVatBreakdown 1.00, validateTaxId 0.50) · 1/2 receipts used tools" in out
+    assert "perfect, in catalog  100.0 % of 1" in out

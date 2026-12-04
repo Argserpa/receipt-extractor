@@ -16,7 +16,7 @@ object SpanishTaxId {
     )
 
     fun isValid(raw: String): Boolean {
-        val id = normalise(raw).let { if (it.length == 11 && it.startsWith("ES")) it.substring(2) else it }
+        val id = normalize(raw).let { if (it.length == 11 && it.startsWith("ES")) it.substring(2) else it }
         if (id.length != 9) return false
         return when (id[0]) {
             in '0'..'9' -> isValidDni(id)
@@ -28,11 +28,15 @@ object SpanishTaxId {
 
     /** An intra-EU VAT number from another country (IE…, NL…). Spanish CIFs start with one letter, never two. */
     fun isForeignEuVatId(raw: String): Boolean {
-        val id = normalise(raw)
+        val id = normalize(raw)
         return id.length > 2 && id.substring(0, 2) in FOREIGN_EU_PREFIXES && id[2].isDigit()
     }
 
-    private fun normalise(raw: String) = raw.uppercase().filterNot { it == ' ' || it == '-' || it == '.' }
+    /** Uppercase, without spaces, dashes or dots: "b-12.345.674" -> "B12345674". */
+    fun normalize(raw: String) = raw.uppercase().filterNot { it == ' ' || it == '-' || it == '.' }
+
+    /** What the validator accepts: a Spanish id with the right check character, or another EU VAT number. */
+    fun isAcceptable(raw: String): Boolean = isForeignEuVatId(raw) || isValid(raw)
 
     private fun isValidDni(id: String): Boolean {
         val number = id.substring(0, 8)

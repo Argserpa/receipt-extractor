@@ -9,6 +9,7 @@ Usage:
 
 import argparse
 import json
+import re
 import statistics
 import sys
 from datetime import datetime
@@ -58,12 +59,38 @@ def evaluate_one(label_path: Path, images_dir: Path, url: str, tag: str | None, 
         "outputTokens": response.get("outputTokens"),
         "issueCount": len(response.get("issues") or []) if line["ok"] else None,
         "attempts": response.get("attempts"),
+        "mode": response.get("mode"),
+        "llmCalls": response.get("llmCalls"),
+        "toolCalls": response.get("toolCalls") or {},
+        "inCatalog": in_catalog(expected),
         "costUsd": _as_float(cost_usd(response.get("model"), response.get("inputTokens"), response.get("outputTokens"))),
         "fields": {r.field: r.correct for r in results},
         "expected": expected,
         "actual": actual,
     }
     return line
+
+
+CATALOG_SQL = HERE / "../src/main/resources/db/migration/V3__merchants.sql"
+
+
+def load_catalog(sql_path: Path = CATALOG_SQL) -> tuple[set[str], set[str]]:
+    """Tax ids and lowercase names of the merchants table, read from its migration (one source of truth)."""
+    if not sql_path.exists():
+        return set(), set()
+    rows = re.findall(r"\('([^']+)',\s*'([^']+)',\s*'[A-Z_]+'\)", sql_path.read_text(encoding="utf-8"))
+    return {tax_id for tax_id, _ in rows}, {name.lower() for _, name in rows}
+
+
+_CATALOG = load_catalog()
+
+
+def in_catalog(expected: dict, catalog: tuple[set[str], set[str]] = _CATALOG) -> bool:
+    """The label's merchant is in the findMerchant catalog: for these receipts the tool can give the answer away."""
+    tax_ids, names = catalog
+    merchant = expected.get("merchant") or {}
+    tax_id = (merchant.get("taxId") or "").upper().replace(" ", "").replace("-", "")
+    return tax_id in tax_ids or (merchant.get("name") or "").lower() in names
 
 
 def select_split(label_paths: list[Path], splits_file: Path, split: str) -> list[Path]:
@@ -107,6 +134,19 @@ def summary(lines: list[dict], output: Path) -> str:
     attempts = [line["attempts"] for line in answered if line.get("attempts") is not None]
     if attempts:
         out.append(f"{'attempts':<18} {statistics.mean(attempts):.2f} (mean) · {max(attempts)} (max)")
+    llm_calls = [line["llmCalls"] for line in answered if line.get("llmCalls") is not None]
+    if llm_calls:
+        out.append(f"{'LLM calls':<18} {statistics.mean(llm_calls):.2f} (mean) · {max(llm_calls)} (max)")
+    if any(line.get("toolCalls") for line in answered):
+        per_tool: dict[str, int] = {}
+        for line in answered:
+            for tool, n in line["toolCalls"].items():
+                per_tool[tool] = per_tool.get(tool, 0) + n
+        used = sum(1 for line in answered if line["toolCalls"])
+        detail = ", ".join(f"{tool} {n / len(answered):.2f}" for tool, n in sorted(per_tool.items()))
+        out.append(f"{'tool calls':<18} {sum(per_tool.values()) / len(answered):.2f} per receipt ({detail}) · "
+                   f"{used}/{len(answered)} receipts used tools")
+        out += _catalog_split(lines)
 
     latencies = [line["latencyMs"] for line in answered if line["latencyMs"] is not None]
     if len(latencies) >= 2:
@@ -127,6 +167,17 @@ def summary(lines: list[dict], output: Path) -> str:
         note = f"  ({unknown} receipts without price)" if unknown else ""
         out.append(f"{'cost per receipt':<18} ${statistics.mean(known):.5f} (mean) · ${sum(known):.4f} total{note}")
     return "\n".join(out)
+
+
+def _catalog_split(lines: list[dict]) -> list[str]:
+    """Perfect rate for receipts whose merchant is / is not in the findMerchant catalog."""
+    out = []
+    for label, inside in (("in catalog", True), ("not in catalog", False)):
+        group = [line for line in lines if line.get("inCatalog") is inside]
+        if group:
+            results = [[FieldResult(f, line["fields"][f], None, None) for f in FIELDS] for line in group]
+            out.append(f"{'perfect, ' + label:<18} {perfect_rate(results) * 100:6.1f} % of {len(group)}")
+    return out
 
 
 def _as_float(value: Decimal | None) -> float | None:

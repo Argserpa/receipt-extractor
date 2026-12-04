@@ -41,6 +41,8 @@ spring:
 receipts:
   prompt-version: ${RECEIPTS_PROMPT:v3}   # carpeta de src/main/resources/prompts/; historial en prompts/CHANGELOG.md
   max-retries: ${RECEIPTS_MAX_RETRIES:2}   # día 8: reintentos con los avisos del validador como feedback; 0 = sin corrección
+  mode: ${RECEIPTS_MODE:loop}   # día 9: loop = el código valida y reintenta; tools = el modelo usa herramientas, sin reintentos
+  tools-prompt-version: ${RECEIPTS_TOOLS_PROMPT:v3-tools}
 
 management:
   endpoints:

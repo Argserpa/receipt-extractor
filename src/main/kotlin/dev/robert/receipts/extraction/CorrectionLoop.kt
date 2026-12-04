@@ -49,6 +49,8 @@ class CorrectionLoop(private val validator: ReceiptValidator, private val maxRet
         return best.result.copy(
             issues = best.issues,
             attempts = attempts,
+            // Each attempt is one call; a retry that threw made its call too.
+            llmCalls = answered.sumOf { it.llmCalls } + (attempts - answered.size),
             latencyMs = answered.sumOf { it.latencyMs },
             inputTokens = answered.mapNotNull { it.inputTokens }.takeIf { it.isNotEmpty() }?.sum(),
             outputTokens = answered.mapNotNull { it.outputTokens }.takeIf { it.isNotEmpty() }?.sum(),

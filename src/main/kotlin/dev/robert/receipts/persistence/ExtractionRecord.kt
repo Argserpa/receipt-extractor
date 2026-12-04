@@ -20,6 +20,9 @@ data class ExtractionRecord(
     val inputTokens: Int?,
     val outputTokens: Int?,
     val attempts: Int = 1,
+    val mode: String = "loop",
+    val llmCalls: Int = 1,
+    val toolCallsJson: String = "{}",
 )
 
 interface ExtractionRepository : CrudRepository<ExtractionRecord, Long>
